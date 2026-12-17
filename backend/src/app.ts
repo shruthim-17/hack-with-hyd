@@ -1,28 +1,42 @@
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import type { HealthResponse } from '@phoenix/shared';
 import type { Env } from './config/env';
 import { configuredMemoryBackend, effectiveAiProvider } from './config/env';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { createHttpLogger, createLogger, type Logger } from './middleware/logger';
+import { requestId } from './middleware/requestId';
+import { domainErrorMapper } from './orchestrator/routes';
 
 export interface AppDeps {
   env: Env;
   /** Returns true when the DB connection is up. Injected so tests can run without Mongo. */
   isDbUp: () => boolean;
+  logger?: Logger;
+  /** API routers mounted under /api (core + lead routers). */
+  routers?: Router[];
+  /** Live memory backend (Hindsight reachable?) for /api/health. */
+  memoryBackend?: () => 'hindsight' | 'local-fallback';
 }
 
 const startedAt = Date.now();
 
-/**
- * Builds the Express app. Wave 0: health only. Routers, middleware (requestId, auth, rbac,
- * rate limits, error handler) are mounted here by the lead as Wave 1 modules land.
- */
-export function createApp({ env, isDbUp }: AppDeps): Express {
+export function createApp({ env, isDbUp, logger, routers = [], memoryBackend }: AppDeps): Express {
+  const log = logger ?? createLogger({ level: env.NODE_ENV === 'test' ? 'silent' : env.LOG_LEVEL });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(requestId);
+  if (env.NODE_ENV !== 'test') app.use(createHttpLogger(log));
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
+    }),
+  );
   app.use(cors({ origin: [env.FRONTEND_URL], credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
@@ -36,15 +50,15 @@ export function createApp({ env, isDbUp }: AppDeps): Express {
       db,
       aiMode: effectiveAiProvider(env) === 'fallback' ? 'FALLBACK' : 'LIVE',
       aiProvider: effectiveAiProvider(env),
-      memoryBackend: configuredMemoryBackend(env),
+      memoryBackend: memoryBackend?.() ?? configuredMemoryBackend(env),
       time: new Date().toISOString(),
     };
     res.json(body);
   });
 
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ code: 'NOT_FOUND', message: 'Route not found', requestId: 'n/a' });
-  });
-
+  for (const r of routers) app.use('/api', r);
+  app.use('/api', notFoundHandler);
+  app.use(domainErrorMapper);
+  app.use(errorHandler({ logger: log, production: env.NODE_ENV === 'production' }));
   return app;
 }

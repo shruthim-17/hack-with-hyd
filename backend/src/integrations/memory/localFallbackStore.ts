@@ -1,8 +1,21 @@
-import { DEFAULTS, hindsightBankId, type LearnedRunbook, type RecoveryOutcome } from '@phoenix/shared';
+import {
+  DEFAULTS,
+  hindsightBankId,
+  type LearnedRunbook,
+  type RecoveryOutcome,
+} from '@phoenix/shared';
 import { cosineSimilarity, type EmbeddingProvider } from '../embeddings/hashEmbedding';
 import { systemClock, type Clock } from '../ai/types';
 import { OUTCOME_LABEL } from './content';
-import type { AppRef, MemoryMirrorRecord, MemoryMirrorRepo, MemoryStore, RecallHit, RecallQuery, RetainInput } from './types';
+import type {
+  AppRef,
+  MemoryMirrorRecord,
+  MemoryMirrorRepo,
+  MemoryStore,
+  RecallHit,
+  RecallQuery,
+  RetainInput,
+} from './types';
 
 /** Outcome contribution to ranking. Failed fixes still surface (as negative evidence), just lower. */
 export const OUTCOME_SCORE: Record<RecoveryOutcome, number> = {
@@ -43,7 +56,7 @@ export class LocalFallbackMemoryStore implements MemoryStore {
     const records = await this.mirror.findByApplication(q.applicationId);
     const scored = records
       .map((r) => {
-        const similarity = cosineSimilarity(qv, r.embedding);
+        const similarity = r.embedding?.length ? cosineSimilarity(qv, r.embedding) : 0;
         const score = rankScore(similarity, r.outcome, now - Date.parse(r.createdAt));
         return { r, similarity, score };
       })
@@ -90,7 +103,9 @@ export function summariseRunbook(appName: string, records: readonly MemoryMirror
   if (!records.length) return `No incidents have been retained for ${appName} yet.`;
   const byCat = new Map<string, MemoryMirrorRecord[]>();
   for (const r of records) byCat.set(r.category, [...(byCat.get(r.category) ?? []), r]);
-  const lines = [`Learned runbook for ${appName} (local fallback summary of ${records.length} incident(s)):`];
+  const lines = [
+    `Learned runbook for ${appName} (local fallback summary of ${records.length} incident(s)):`,
+  ];
   for (const [cat, rs] of [...byCat].sort((a, b) => b[1].length - a[1].length)) {
     const actions = new Map<string, { s: number; f: number }>();
     for (const r of rs) {
@@ -102,8 +117,12 @@ export function summariseRunbook(appName: string, records: readonly MemoryMirror
     }
     const latest = [...rs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     const cause = latest?.confirmedRootCause ?? latest?.rootCause ?? 'unknown';
-    const parts = [...actions].map(([id, a]) => `${id} worked ${a.s}/${a.s + a.f}${a.f && !a.s ? ' (avoid)' : ''}`);
-    lines.push(`- ${cat} (${rs.length}x): latest root cause "${cause}". ${parts.length ? parts.join('; ') : 'No recovery action recorded'}.`);
+    const parts = [...actions].map(
+      ([id, a]) => `${id} worked ${a.s}/${a.s + a.f}${a.f && !a.s ? ' (avoid)' : ''}`,
+    );
+    lines.push(
+      `- ${cat} (${rs.length}x): latest root cause "${cause}". ${parts.length ? parts.join('; ') : 'No recovery action recorded'}.`,
+    );
   }
   return lines.join('\n');
 }

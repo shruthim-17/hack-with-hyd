@@ -1,3 +1,6 @@
+import { loadShopNestEnv } from './loadEnv';
+
+await loadShopNestEnv();
 import { initTracing } from './tracing';
 
 /** ShopNest entrypoint. Tracing (optional) starts before the app modules load. */
@@ -17,7 +20,10 @@ if (!demo.verifier.enabled) {
 
 const port = Number(process.env.PORT ?? 4100);
 const server = demo.app.listen(port, () => {
-  demo.log.info({ port, version: demo.faults.version }, `ShopNest ${demo.faults.version} listening on :${port}`);
+  demo.log.info(
+    { port, version: demo.faults.version },
+    `ShopNest ${demo.faults.version} listening on :${port}`,
+  );
 });
 
 const shutdown = (signal: string): void => {
