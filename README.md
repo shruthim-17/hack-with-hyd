@@ -1,131 +1,260 @@
 # Phoenix AI
 
-Phoenix AI is an autonomous incident detection, root cause analysis and self-healing platform. It watches your applications, detects failures, investigates them with an AI that is constrained to a server-approved list of actions, heals the service under a backend-enforced safety policy, and only declares an incident resolved after an independent verification step passes. Every outcome, including failed fixes, is retained in [Hindsight](https://github.com/vectorize-io/hindsight) memory so the next investigation starts smarter.
+**Self-healing incident response that remembers: Phoenix detects a failure, finds the root cause, applies a safe fix and verifies it, and it gets faster every time the failure comes back.**
 
-## The problem
+Production incidents are expensive, and most of the time to recover goes into diagnosis rather than the fix, often for a failure the team has already solved before. Phoenix watches your services, opens an incident the moment rules trip, and investigates it with an AI that sees redacted telemetry plus everything Phoenix learned from past incidents, kept in [Hindsight](https://github.com/vectorize-io/hindsight) memory. It then runs only server-approved recovery actions under a backend-enforced safety policy, and an incident counts as resolved only after an independent verification step passes.
 
-Downtime is expensive, on-call engineers are worn down by repetitive pages, and mean time to recovery (MTTR) is dominated by diagnosis, not by the fix itself. The same failure often recurs, yet its previous resolution lives in someone's head or a stale ticket.
+---
 
-## The solution
+## Key features
 
-1. **Monitor and detect.** Pull probes plus a push-ingest path feed a rule-based detection engine with fingerprinting, dedup and cooldown.
-2. **Investigate.** An AI agent builds a root cause report (facts vs. hypotheses, confidence) from redacted telemetry plus recalled memory.
-3. **Heal under policy.** The AI can only pick an `actionId` from the server's allowed list. The backend decides if it runs automatically, needs approval, or is blocked.
-4. **Verify.** An independent verification engine runs a stability window. An incident becomes `RESOLVED` only through it, otherwise it escalates.
-5. **Learn.** The outcome is retained to a per-application Hindsight bank (successes and failures).
+| Stage           | What Phoenix does                                                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Detect**      | HTTP probes and a push-ingest API feed a rule engine (error rate, latency, availability, repeated exceptions, anomalies) with fingerprinting, deduplication and cooldown. |
+| **Investigate** | An AI agent builds a root-cause report: facts with evidence references, separate hypotheses, a confidence score and deploy correlation.                                   |
+| **Recall**      | Every investigation queries the application's Hindsight bank for similar past incidents, labelled as successful fixes, failed fixes, rejected or escalated.               |
+| **Heal**        | The AI may only pick an `actionId` from the server's allow-list. The backend decides whether it runs automatically, waits for human approval or is blocked.               |
+| **Verify**      | A verification engine samples health over a stability window. Pass leads to `RESOLVED`; fail leads to `ESCALATED`. No other path can resolve an incident.                 |
+| **Learn**       | The outcome is retained to memory (failures included), the per-service runbook is refreshed, and the learning curve shows confidence rising and MTTR falling.             |
+
+Everything streams live to the UI over Socket.IO, and every event is saved before it is broadcast.
+
+---
+
+## How Phoenix uses Hindsight memory
+
+Memory is part of every investigation, not an add-on.
+
+**One bank per application.** Each service gets its own bank, `phoenix-app-<applicationId>` (`hindsightBankId` in `shared/src/constants/defaults.ts`), so one service's history never leaks into another's diagnosis.
+
+### Retain: after every outcome
+
+When an incident is resolved, escalated or rejected, `Orchestrator.learn()` (`backend/src/orchestrator/orchestrator.ts`) passes the outcome through `MemoryAgent.retainOutcome()` (`backend/src/agents/memoryAgent.ts`) to `MemoryEngine.retain()` (`backend/src/engines/memoryEngine.ts`).
+
+- **What is stored:** problem, error signature, key log lines, root cause (plus any human correction), evidence summary, recovery action, approval decision, outcome, before/after verification metrics, resolution time and confidence.
+- **Redaction first:** all of it is redacted before it leaves the backend.
+- **Two copies:** it is mirrored to MongoDB, then retained to Hindsight with structured metadata and tags.
+
+```ts
+// backend/src/integrations/memory/hindsightStore.ts
+async retain(input: RetainInput, content: string): Promise<void> {
+  const bankId = await this.ensureBank(input);
+  await this.call('retain', (signal) =>
+    this.client.retain(bankId, content, {
+      timestamp: input.occurredAt,
+      context: `Phoenix incident ${input.incidentNumber}: ${input.category} ${input.outcome}`,
+      metadata: buildRetainMetadata(input),
+      documentId: input.incidentId,
+      tags: buildRetainTags(input),
+      async: true,
+      signal,
+    }),
+  );
+}
+```
+
+If Hindsight is unreachable, the retain is queued as a durable job and replayed (`MemoryEngine.replayRetain()`), so nothing learned offline is lost.
+
+### Recall: on every new incident
+
+`MemoryEngine.recall()` queries the bank with the category, error signature, key log lines and deploy context.
+
+- **Labels:** each hit is labelled `SUCCESSFUL_FIX`, `FAILED_FIX`, `REJECTED`, `ESCALATED` or `CONTEXT`.
+- **Ranking:** by similarity, outcome and recency.
+- **What may influence a recommendation:** only a recalled fix that succeeded, has the same category, is currently allowed and whose preconditions hold (`markRecommendable`).
+- **Failed fixes** are shown as negative evidence and never recommended.
+
+### Reflect: the learned runbook
+
+`MemoryEngine.learnedRunbook()` uses Hindsight's reflect to write a per-service runbook. It is refreshed after each retain and served at `GET /api/memory/runbook/:applicationId`.
+
+### Memory ON vs OFF
+
+Memory can be switched off globally (`PUT /api/ai/memory-mode`) or per investigation (`POST /api/ai/investigate/:incidentId` with `{ "memoryMode": "OFF" }`). `GET /api/ai/compare/:incidentId` returns both reports side by side.
+
+| Same failed-deploy incident | Confidence | Memory used                                 |
+| --------------------------- | ---------- | ------------------------------------------- |
+| Memory **OFF**              | **0.62**   | none                                        |
+| Memory **ON**               | **0.95**   | 2 successful rollbacks for the same failure |
+
+The learning curve (`GET /api/memory/learning-curve/:incidentId`, built in `backend/src/orchestrator/memoryPort.ts`) charts confidence and time to resolve across every repeat of the same fingerprint.
+
+**Labelled fallback.** Without a reachable Hindsight, recall runs cosine similarity over the MongoDB mirror (`backend/src/integrations/memory/localFallbackStore.ts`). Results are always labelled `local-fallback` in the API, UI and timeline.
+
+---
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[Frontend React + Vite] -->|REST + Socket.IO| API[Backend Express]
+  UI["Frontend<br/>React 19 + Vite"] -->|REST + Socket.IO| API["Backend<br/>Express 5"]
   API --> DB[(MongoDB)]
-  API --> AI[AI provider<br/>Groq / Gemini / OpenAI / fallback]
-  API --> HS[(Hindsight memory)]
-  API -->|HMAC-signed control API| DEMO[ShopNest demo app]
+  API --> HS[(Hindsight<br/>one bank per app)]
+  API --> AI["AI provider<br/>Groq · Gemini · OpenAI · fallback"]
+  API -->|HMAC-signed control API| DEMO["ShopNest<br/>demo service"]
   API -->|SSRF-guarded probes| DEMO
   AGENT[monitoring-agent] -->|ingest token| API
+
+  subgraph Backend pipeline
+    direction LR
+    M[Monitor] --> D[Detect] --> I[Investigate] --> R[Recall] --> P[Policy] --> E[Execute] --> V[Verify] --> L[Learn]
+  end
 ```
 
-Workspaces (npm workspaces): `shared/` (Zod schemas, events, permissions: the single contract), `backend/`, `frontend/`, `demo-app/` (ShopNest, a fault-injectable target), `monitoring-agent/`. More diagrams are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The pipeline is composed in `backend/src/orchestrator/runtime.ts` and driven by `backend/src/orchestrator/orchestrator.ts`. More diagrams (lifecycle state machine, demo sequence, data model) are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Stack: Node 22+, TypeScript, Express 5, Mongoose, Zod, Socket.IO, React 19, Vite, Tailwind v4, TanStack Query, Vitest, Supertest, Playwright.
+**Tech stack**
 
-## Quick start (local)
+- **Frontend:** React 19, Vite, TypeScript, Tailwind v4, TanStack Query, Socket.IO client, Recharts, Motion
+- **Backend:** Node 22+, Express 5, Mongoose, Zod, Socket.IO, pino, prom-client
+- **AI:** Groq (`openai/gpt-oss-120b`) primary; Gemini and OpenAI optional; deterministic fallback that runs fully offline
+- **Memory:** Hindsight via `@vectorize-io/hindsight-client`, with a MongoDB mirror
+- **Quality:** Vitest, Supertest, mongodb-memory-server, Playwright, ESLint, Prettier, gitleaks
 
-Prerequisites: Node 22 or newer, a MongoDB instance (standalone is fine) at `mongodb://127.0.0.1:27017`.
+---
+
+## Safety and security
+
+- **Allow-listed actions only.** The AI returns an `actionId` from the server's list (restart service, retry API, roll back deployment, restore configuration, restart worker, and others). It never produces commands; there is no `eval`, no `child_process` on dynamic input and no Docker socket.
+- **Backend-enforced policy.** `backend/src/actions/safetyPolicy.ts` checks:
+  - environment and confidence thresholds
+  - preconditions
+  - per-incident attempt caps
+  - per-application cooldowns
+  - execution locks and idempotency keys
+
+  High-risk actions such as rollback always need DEVOPS or ADMIN approval.
+
+- **Verification before resolve.** Only the verification engine can move an incident to `RESOLVED`. A fix that does not hold stays out of `RESOLVED` and escalates.
+- **Envelope encryption.** Stored secrets use AES-256-GCM with per-secret data keys wrapped by a master key (`SecretVault`), and keys can be rotated. Secrets never appear in logs, AI prompts, API responses or the browser.
+- **Redaction and prompt-injection defence.** Telemetry is redacted, suspicious lines are flagged, and everything sent to the AI is wrapped in `<untrusted_telemetry>` blocks.
+- **Tamper-evident audit chain.** Approvals, executions and admin changes go to a hash-chained audit log that can be verified via `GET /api/audit/verify`.
+- **Also:** HMAC-signed control API with replay protection, SSRF-guarded outbound requests, JWT auth with role-based access control, and rate limits.
+
+Full threat model: [docs/SECURITY.md](docs/SECURITY.md).
+
+---
+
+## Quick start
+
+**Prerequisites**
+
+- Node.js 22 or newer
+- MongoDB (a local standalone instance is fine) at `mongodb://127.0.0.1:27017`
+- _Optional:_ a Hindsight server or Hindsight Cloud (`HINDSIGHT_URL`, `HINDSIGHT_API_KEY`). Without it, memory runs in labelled local-fallback mode.
+- _Optional:_ `GROQ_API_KEY` for live AI. Without it, `AI_PROVIDER=fallback` runs fully offline.
+
+**Setup**
 
 ```bash
 npm install
-node scripts/gen-local-env.mjs   # writes a git-ignored .env with fresh random secrets
-npm run seed                     # users, applications, historical incidents
-npm run dev                      # shared + backend (4000) + frontend (5173) + demo app (4100)
+node scripts/gen-local-env.mjs   # creates .env with fresh random secrets (never printed); .env.example documents every variable
+# optional: add GROQ_API_KEY, HINDSIGHT_URL, HINDSIGHT_API_KEY to .env
+npm run seed                     # demo users, 3 applications, 20 historical incidents
+npm run dev                      # starts everything
 ```
 
-`gen-local-env.mjs` never prints secret values and refuses to overwrite an existing `.env`. It defaults to `AI_PROVIDER=fallback`, so the whole stack runs offline.
+| Service         | URL                       |
+| --------------- | ------------------------- |
+| Frontend        | http://localhost:5173     |
+| Backend API     | http://localhost:4000/api |
+| ShopNest (demo) | http://localhost:4100     |
 
-## Quick start (Docker)
+Docker alternative: `docker compose up --build` starts MongoDB, Hindsight, ShopNest, the backend and the frontend.
 
-```bash
-node scripts/gen-local-env.mjs   # or export the variables below yourself
-docker compose up --build
-```
+Settings are validated at startup in `backend/src/config/env.ts`; see `.env.example` for every variable. To commit an env file safely, `npm run env:encrypt` encrypts it with dotenvx.
 
-Compose starts MongoDB (single-node replica set), Hindsight, the ShopNest demo app, the backend (port 4000) and the frontend (port 5173). `JWT_SECRET`, `JWT_REFRESH_SECRET`, `PHOENIX_MASTER_KEY` and `DEMO_APP_CONTROL_KEY` are required and are read from the environment at runtime. Dockerfiles never copy `.env` or bake secrets into images.
+---
 
-## Local seed users
+## Demo walkthrough
 
-`npm run seed` creates three users (local development only):
+**Demo credentials (local development only):**
 
 | Email                  | Role   |
 | ---------------------- | ------ |
-| `admin@phoenix.local`  | ADMIN  |
 | `devops@phoenix.local` | DEVOPS |
+| `admin@phoenix.local`  | ADMIN  |
 | `viewer@phoenix.local` | VIEWER |
 
-The local-only password is `Phoenix-Demo-2026!`. Override it with `SEED_PASSWORD`. In `NODE_ENV=production`, `SEED_PASSWORD` is required and the seed refuses to run without it (`backend/scripts/seed/seed.ts`).
+The password for all three is `Phoenix-Demo-2026!`. Override it with `SEED_PASSWORD`, which is required in production.
 
-## Environment and encrypted env
+1. Open http://localhost:5173/login and sign in as `devops@phoenix.local`.
+2. Open **Stage mode** from the left nav (http://localhost:5173/stage).
+3. Set **Memory** to **OFF** and click **Run demo**.
+   - ShopNest deploys a bad release and its database calls start timing out.
+   - Within about 10 s an incident opens and the flight path advances.
+   - It stops at approval for a rollback, at about 0.62 confidence.
+   - Click **Approve**. Verification passes and the incident reaches **RESOLVED** about 25 s after the trigger.
+4. Set **Memory** to **ON** and click **Run demo** again.
+   - Phoenix recalls the earlier successful rollbacks, and confidence rises to about 0.95.
+   - Click **Approve**; the incident reaches **RESOLVED**.
+5. Click the incident to see its timeline, evidence board, the memories used and before/after metrics. Then open **AI memory** for the learned runbook and the learning curve.
 
-Settings are validated at boot in `backend/src/config/env.ts`. Key variables: `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `PHOENIX_MASTER_KEY` (32-byte base64 KEK), `PHOENIX_MASTER_KEY_ID`, `AI_PROVIDER`, `GROQ_API_KEY`, `HINDSIGHT_URL`, `HINDSIGHT_API_KEY`, `DEMO_APP_URL`, `DEMO_APP_CONTROL_KEY`, `MONITOR_ALLOWED_HOSTS`, `VERIFY_WINDOW_SECONDS`. See `.env.example`.
+Reset everything between runs:
 
-To keep an env file in git safely, encrypt it with [dotenvx](https://dotenvx.com): `npm run env:encrypt` encrypts `.env` in place and writes the private key to `.env.keys`. Commit the encrypted `.env`, never `.env.keys`; supply the key to the runtime via `DOTENV_PRIVATE_KEY`. `npm run secrets:check` scans git-tracked files for plaintext secret patterns.
+```bash
+npm run demo:reset
+```
 
-Third-party API keys can also be stored through the app in the SecretVault (AES-256-GCM envelope encryption); see [docs/SECURITY.md](docs/SECURITY.md).
+Headless rehearsal: `npm run demo:run -- --memory=OFF`, `-- --memory=ON` or `-- --stubborn`. With `--stubborn`, the fix fails verification and the incident ends `ESCALATED`.
 
-## AI providers
+---
 
-| `AI_PROVIDER` | Behaviour                                                                |
-| ------------- | ------------------------------------------------------------------------ |
-| `groq`        | Primary. Model `openai/gpt-oss-120b` via the OpenAI-compatible Groq API. |
-| `gemini`      | Optional (`GEMINI_API_KEY`).                                             |
-| `openai`      | Optional (`OPENAI_API_KEY`).                                             |
-| `fallback`    | Deterministic rules engine. No network needed; runs fully offline.       |
+## Testing
 
-`GET /api/health` reports `aiMode` (`LIVE` or `FALLBACK`) and `memoryBackend`. In every mode the model only chooses an `actionId` from the server's allowed list; the backend enforces all policy.
+```bash
+npm run typecheck && npm run lint && npm test && npm run build   # quality gate
+npm run test:e2e                                                  # Playwright, resets the demo first
+npm run secrets:check                                             # scans tracked files for plaintext secrets
+```
 
-## Scripts
+- **Unit and integration tests** use Vitest and Supertest, with mongodb-memory-server in each workspace.
+- **End-to-end tests** in `e2e/tests/` cover four flows:
+  - the full demo path to `RESOLVED`
+  - a repeat incident recalled from memory
+  - Memory OFF vs ON confidence
+  - a stubborn failure ending `ESCALATED`
+- **CI** (`.github/workflows/ci.yml`) runs the gate, the secrets check, gitleaks and the end-to-end suite on Node 22.
 
-| Command                                                  | What it does                                                                                                                              |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run seed`                                           | Seeds users, applications and historical incidents (`backend/scripts/seed.ts`).                                                           |
-| `npm run demo:reset`                                     | Reseeds Phoenix and resets ShopNest faults via the signed control API.                                                                    |
-| `npm run demo:run [-- --memory=OFF\|ON] [-- --stubborn]` | Headless run of the demo: login, trigger a failed deploy, approve, wait for RESOLVED. `--stubborn` makes the first fix fail verification. |
-| `npm run test:e2e`                                       | Resets the demo, then runs Playwright specs in `e2e/tests/`.                                                                              |
-| `npm run secrets:check`                                  | Fails if a plaintext secret pattern is found in tracked files.                                                                            |
-| `npm run typecheck`, `lint`, `test`, `build`             | Quality gates across all workspaces.                                                                                                      |
+Action cooldowns default to 5 s in demo and test mode (`COOLDOWN_SECONDS`), so repeat runs are quick.
 
-## How Phoenix uses Hindsight memory
+---
 
-Memory is a required, first-class part of every investigation.
+## Project structure
 
-- **One bank per application.** Bank id is `phoenix-app-<applicationId>` (`bankPrefix` in `shared/src/constants/defaults.ts`; `hindsightBankId` and `ensureBank` in `backend/src/integrations/memory/hindsightStore.ts`). One service's history never leaks into another's.
-- **RETAIN** on every resolved, escalated or rejected outcome. `Orchestrator.learn()` in `backend/src/orchestrator/orchestrator.ts` builds a `RetainInput` and calls `MemoryAgent.retainOutcome()` (`backend/src/agents/memoryAgent.ts`) which calls `MemoryEngine.retain()` (`backend/src/engines/memoryEngine.ts`). Content is redacted, mirrored to the Mongo `IncidentMemory` collection, then retained to Hindsight with structured metadata (incident, fingerprint, category, `actionId`, outcome, confidence, resolution time).
-- **RECALL** on every investigation. `buildRecallQuery` composes category, error signature, key log lines, metric pattern and deploy context. Each hit is labelled `SUCCESSFUL_FIX`, `FAILED_FIX`, `REJECTED`, `ESCALATED` or `CONTEXT`. Ranking is `0.6 similarity + 0.25 outcome + 0.15 recency`. `markRecommendable` allows a recalled fix to influence the recommendation only if it was successful, is the same category, is currently allowed and its preconditions hold. A `FAILED_FIX` is shown as negative evidence and is never recommended.
-- **REFLECT** produces the per-service learned runbook (`MemoryEngine.learnedRunbook()`, refreshed after each retain, exposed at `GET /api/memory/runbook/:applicationId`).
-- **Memory ON/OFF toggle.** `PUT /api/ai/memory-mode` sets the global mode; `POST /api/ai/investigate/:incidentId` accepts a per-request `memoryMode`; `GET /api/ai/compare/:incidentId` returns the OFF and ON reports side by side.
-- **Learning curve.** `GET /api/memory/learning-curve/:incidentId` (`createMemoryPort` in `backend/src/orchestrator/memoryPort.ts`) charts confidence and resolution time across incidents with the same fingerprint.
-- **Labelled local fallback.** If Hindsight is unreachable (8 s timeout, circuit breaker opens after 3 failures, 30 s cooldown), `LocalFallbackMemoryStore` (`backend/src/integrations/memory/localFallbackStore.ts`) runs cosine similarity over the Mongo mirror. Every such match is labelled `local-fallback` and the timeline says so.
-- **Retain-replay job.** A retain that fails is queued as a durable job; the worker in `backend/src/orchestrator/runtime.ts` calls `MemoryEngine.replayRetain()` until Hindsight accepts it, so nothing learned offline is lost.
+```
+shared/            Zod schemas, events, API routes, permissions: the single contract
+backend/
+  src/orchestrator/  pipeline composition, domain bus, lead routes
+  src/engines/       monitoring, detection, root cause, memory, healing, verification, learning
+  src/actions/       action registry, safety policy, approvals, executor
+  src/integrations/  AI providers, Hindsight + local memory, embeddings, collectors
+  src/security/      SecretVault, redaction, HMAC, SSRF guard, prompt guard
+  scripts/           seed, demo:reset, demo:run
+frontend/          React app: Stage mode, incidents, memory, self-healing, analytics, settings
+demo-app/          ShopNest: fault-injectable demo service with a signed control API
+monitoring-agent/  push-ingest agent
+e2e/               Playwright end-to-end tests
+docs/              architecture, API, security, demo script, decisions, limitations
+```
 
-Verified demo result: with Memory OFF the investigation reported confidence 0.62; with Memory ON it recalled the prior resolved incident and reported 0.95. The trigger to RESOLVED path took about 25 seconds.
+---
 
-## Simulation
+## Limitations
 
-ShopNest (`demo-app/`) exposes a storefront API and an HMAC-signed `/control/*` API. `POST /api/simulation/trigger` accepts one of eight scenarios: `SERVER_UNAVAILABLE`, `HTTP_500`, `SLOW_API`, `HIGH_CPU`, `HIGH_MEMORY`, `DB_TIMEOUT`, `INVALID_CONFIG`, `FAILED_DEPLOYMENT`, plus `stubborn` and `intensity`. See [docs/DEMO.md](docs/DEMO.md).
+- **Demo service only.** Recovery actions are implemented for the ShopNest demo service; there are no Kubernetes or cloud handlers yet.
+- **Single instance.** Rate limiters and the HMAC nonce cache are held in memory, so scaling out needs shared stores.
+- **Fallback memory is weaker.** It uses hashed n-gram embeddings, which are less accurate than a real embedding model.
+- **No transactions.** Writes use atomic single-document operations, so a standalone MongoDB works.
+- **Master key in an environment variable.** There is no cloud KMS integration yet.
 
-## Documentation
+Full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system, lifecycle, sequence and ER diagrams
-- [docs/API.md](docs/API.md): every HTTP route with permission and body
-- [docs/SECURITY.md](docs/SECURITY.md): threat model and controls
-- [docs/DEMO.md](docs/DEMO.md): stage script
-- [docs/DECISIONS.md](docs/DECISIONS.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md)
+## Future work
 
-## Security at a glance
-
-Secrets in an AES-256-GCM envelope vault; telemetry redacted and wrapped in `<untrusted_telemetry>`; prompt-injection guard; HMAC-signed control API with replay protection; SSRF-guarded outbound requests; server-side RBAC; hash-chained tamper-evident audit log; rate limits; the AI picks only allowed action ids; incidents resolve only via verification.
-
-## Limitations and future work
-
-Current gaps are listed in [docs/LIMITATIONS.md](docs/LIMITATIONS.md). Future work: Kubernetes action handlers with RBAC, PagerDuty and Slack integrations, multi-tenant organisations, SLO and error-budget tracking, cloud KMS for the KEK.
+- Kubernetes and cloud action handlers, with their own RBAC
+- PagerDuty and Slack integrations
+- Multi-tenant organisations
+- SLO and error-budget tracking
+- Cloud KMS for the master key
+- A Postman collection alongside [docs/API.md](docs/API.md)

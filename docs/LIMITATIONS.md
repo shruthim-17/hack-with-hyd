@@ -1,6 +1,5 @@
 # Known limitations
 
-- **Frontend is incomplete.** `frontend/src/App.tsx` is still the Wave 0 shell that calls `/api/health`. Login, Register, Overview and Monitoring pages exist in `frontend/src/pages/` but are not routed; Stage Mode, Flight Path, approval UI, Security Center and the memory toggle UI are not built. The demo is driven through the API (see `docs/DEMO.md`).
 - **No Mongo transactions on standalone MongoDB.** The local stack uses a standalone instance, so code uses atomic single-document operations (`findOneAndUpdate`, unique indexes, TTL locks). Docker Compose runs a single-node replica set, but the code does not rely on transactions (ADR-004).
 - **Hash embeddings in fallback.** With `EMBEDDING_PROVIDER=hash` (default) the local memory fallback uses deterministic hashed n-gram vectors, which are weaker than a real embedding model. `@xenova/transformers` is not installed.
 - **Hindsight may be absent.** Without a reachable `HINDSIGHT_URL`, memory runs in the labelled local-fallback mode over the Mongo mirror, and retains are queued for replay.
