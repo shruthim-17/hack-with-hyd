@@ -8,7 +8,7 @@ test('5. UI smoke: sign in and the overview renders live data', async ({ page })
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/\/login/);
-  await expect(page.getByText('ShopNest').first()).toBeVisible();
+  await expect(page.getByText('checkout-api').first()).toBeVisible();
 });
 
 test.fixme('6. Stage Mode shows the incident timeline live', async () => {
