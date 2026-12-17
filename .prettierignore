@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+package-lock.json
+.env*
+claude-setup
+.claude
+PHOENIX_AI_MASTER_PROMPT.md

@@ -1,0 +1,250 @@
+/*
+ * Phoenix AI - "Ember Console" design tokens.
+ * Source of truth: DESIGN.md and PHOENIX_AI_MASTER_PROMPT.md section 15.
+ * Raw hex values are allowed ONLY in this file. Components use Tailwind
+ * utilities (bg-surface, text-muted, border-line, text-ember ...) or var(--x).
+ * index.css must `@import "tailwindcss";` BEFORE importing this file.
+ */
+
+/* ---------- Dark (default) ---------- */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces & ink */
+  --bg: #0d0c0b;
+  --surface: #161412;
+  --surface-2: #1f1c19;
+  --line: #2c2824;
+  --line-strong: #3a352f;
+  --text: #ede7dd;
+  --muted: #9a9187;
+  --on-accent: #0d0c0b; /* text placed on ember / gold / sage fills */
+  --ember-ink: var(--ember); /* ember used as TEXT or as CTA fill behind on-accent text */
+
+  /* Accent & status */
+  --ember: #ff5b1f;
+  --gold: #ffb547;
+  --sage: #5fd3a2;
+  --amber: #f2a93b;
+  --crimson: #ff4d5e;
+  --signal: #5ec8f2;
+
+  /* Tinted status backgrounds (chips, row highlights) */
+  --ember-soft: color-mix(in oklab, var(--ember) 14%, transparent);
+  --gold-soft: color-mix(in oklab, var(--gold) 14%, transparent);
+  --sage-soft: color-mix(in oklab, var(--sage) 14%, transparent);
+  --amber-soft: color-mix(in oklab, var(--amber) 14%, transparent);
+  --crimson-soft: color-mix(in oklab, var(--crimson) 14%, transparent);
+  --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
+
+  /* Focus ring */
+  --ring: var(--ember);
+
+  /* Charts - categorical (validated on --surface #161412, dataviz validator: all PASS) */
+  --chart-1: #338ced; /* blue */
+  --chart-2: #e76624; /* orange */
+  --chart-3: #00a888; /* aqua */
+  --chart-4: #d28e05; /* yellow */
+  --chart-5: #e24d8b; /* magenta */
+  --chart-6: #9887ef; /* violet */
+  /* Charts - sequential (one hue, low -> high magnitude) */
+  --chart-seq-1: #0f4a96;
+  --chart-seq-2: #1b64be;
+  --chart-seq-3: #257de0;
+  --chart-seq-4: #519ced;
+  --chart-seq-5: #9dc8f7;
+  /* Charts - chrome */
+  --chart-grid: #24211d;
+  --chart-axis: var(--muted);
+
+  /* Elevation (dark: shadow + hairline do the lifting) */
+  --elev-sm: 0 1px 0 0 rgb(0 0 0 / 0.4);
+  --elev-md: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 0 0 1px var(--line);
+  --elev-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line);
+  --elev-glow-ember:
+    0 0 0 1px var(--ember), 0 0 24px -4px color-mix(in oklab, var(--ember) 55%, transparent);
+}
+
+/* ---------- Light "paper" ---------- */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f6f2ea;
+  --surface: #ffffff;
+  --surface-2: #efe9df;
+  --line: #ddd5c8;
+  --line-strong: #c9bfb0;
+  --text: #1a1714;
+  --muted: #6b635a;
+  --on-accent: #ffffff;
+  --ember-ink: #bf3b0a; /* 5.46:1 vs white; spec ember #e5480f is only 3.99:1 */
+
+  --ember: #e5480f;
+  --gold: #c98a12;
+  --sage: #1f9e6e;
+  --amber: #b7791f;
+  --crimson: #d12b3f;
+  --signal: #1e84b8;
+
+  --ring: var(--ember);
+
+  /* Charts - categorical (validated on #ffffff; slots 2-5 < 3:1 => always ship labels or table view) */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #6a4ce2;
+  --chart-seq-1: #b6d5f8;
+  --chart-seq-2: #84b9f3;
+  --chart-seq-3: #338ced;
+  --chart-seq-4: #2370cd;
+  --chart-seq-5: #0f4a96;
+  --chart-grid: #ece6dc;
+  --chart-axis: var(--muted);
+
+  --elev-sm: 0 1px 2px 0 rgb(26 23 20 / 0.06);
+  --elev-md: 0 4px 12px -2px rgb(26 23 20 / 0.08), 0 0 0 1px var(--line);
+  --elev-lg: 0 16px 40px -8px rgb(26 23 20 / 0.14), 0 0 0 1px var(--line);
+  --elev-glow-ember:
+    0 0 0 1px var(--ember), 0 0 20px -6px color-mix(in oklab, var(--ember) 45%, transparent);
+}
+
+/* ---------- Tailwind v4 theme mapping ---------- */
+@theme inline {
+  /* Colours -> bg-*, text-*, border-*, ring-*, fill-*, stroke-* */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-on-accent: var(--on-accent);
+  --color-ember: var(--ember);
+  --color-ember-ink: var(--ember-ink);
+  --color-gold: var(--gold);
+  --color-sage: var(--sage);
+  --color-amber: var(--amber);
+  --color-crimson: var(--crimson);
+  --color-signal: var(--signal);
+  --color-ember-soft: var(--ember-soft);
+  --color-gold-soft: var(--gold-soft);
+  --color-sage-soft: var(--sage-soft);
+  --color-amber-soft: var(--amber-soft);
+  --color-crimson-soft: var(--crimson-soft);
+  --color-signal-soft: var(--signal-soft);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-grid: var(--chart-grid);
+
+  /* Typography */
+  --font-display:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  /* Type scale (rem; base 14px UI density set on html in index.css if desired) */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 3rem;
+  --text-hero: 4.5rem;
+  --text-hero--line-height: 1;
+
+  --tracking-display: -0.03em;
+  --tracking-label: 0.08em;
+
+  /* Radius - sharp, console-like */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /* Shadows */
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
+  --shadow-glow-ember: var(--elev-glow-ember);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+  --duration-panel: 400ms;
+
+  /* Layout */
+  --spacing-rail: 64px;
+  --spacing-rail-open: 220px;
+  --spacing-pulse: 48px;
+
+  /* Keyframes */
+  --animate-pulse-dot: pulse-dot 1.6s var(--ease-in-out) infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+}
+
+/* ---------- Base ---------- */
+.tabular,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-motion='decorative'] {
+    display: none !important;
+  }
+}

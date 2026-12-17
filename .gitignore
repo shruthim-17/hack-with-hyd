@@ -1,0 +1,28 @@
+# deps / build
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+!.env.encrypted
+.env.keys
+*.pem
+*.key
+secrets/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json

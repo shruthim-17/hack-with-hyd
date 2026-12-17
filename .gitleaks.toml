@@ -1,0 +1,8 @@
+title = "Phoenix AI gitleaks config"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Obviously fake test values and docs"
+regexes = ['''test-key-not-real''', '''fake[-_][A-Za-z0-9_-]+''']
+paths = ['''package-lock\.json''', '''PHOENIX_AI_MASTER_PROMPT\.md''']
