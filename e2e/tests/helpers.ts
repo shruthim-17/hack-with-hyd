@@ -17,8 +17,8 @@ export interface Incident {
   } | null;
 }
 
-/** ROLLBACK_DEPLOYMENT has a fixed 120 s cooldown in the action registry (not configurable). */
-const ROLLBACK_COOLDOWN_MS = 125_000;
+/** Action cooldown: COOLDOWN_SECONDS (5 s by default in DEMO_MODE/test) plus a small margin. */
+const ROLLBACK_COOLDOWN_MS = (Number(process.env.COOLDOWN_SECONDS ?? 5) + 1) * 1000;
 let lastRollbackAt = 0;
 
 export class Api {

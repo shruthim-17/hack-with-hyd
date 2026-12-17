@@ -6,6 +6,7 @@ import { HindsightClient } from '@vectorize-io/hindsight-client';
 import type { Router } from 'express';
 import { Types } from 'mongoose';
 import {
+  ACTION_IDS,
   DOMAIN_EVENTS,
   SOCKET_EVENTS,
   type DetectionRules,
@@ -19,7 +20,7 @@ import { DetectionAgent } from '../agents/detectionAgent';
 import { InvestigationAgent } from '../agents/investigationAgent';
 import { MemoryAgent } from '../agents/memoryAgent';
 import { MonitoringAgent } from '../agents/monitoringAgent';
-import type { Env } from '../config/env';
+import { cooldownOverrideMs, type Env } from '../config/env';
 import { DetectionEngine, defaultDetectionRules } from '../engines/detectionEngine';
 import { IncidentResponseEngine } from '../engines/incidentResponseEngine';
 import { applyFeedback } from '../engines/learningEngine';
@@ -170,7 +171,10 @@ export function createRuntime(d: RuntimeDeps): Runtime {
   });
 
   // ── Healing + verification ───────────────────────────────────────────────
-  const registry = new ActionRegistry();
+  const cooldownMs = cooldownOverrideMs(env);
+  const registry = new ActionRegistry(
+    cooldownMs === null ? {} : Object.fromEntries(ACTION_IDS.map((id) => [id, { cooldownMs }])),
+  );
   const executions = createExecutionRepo(
     async (incidentId) => (await incidentRepo.findById(incidentId))?.applicationId ?? null,
   );

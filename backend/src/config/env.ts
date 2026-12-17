@@ -55,6 +55,8 @@ export const envSchema = z.object({
   DEMO_APP_CONTROL_KEY: z.string().min(16),
   MONITOR_ALLOWED_HOSTS: csv,
   VERIFY_WINDOW_SECONDS: z.coerce.number().int().min(5).max(600).optional(),
+  /** Per-application action cooldown override; defaults to 5s in DEMO_MODE/test, else each action's own. */
+  COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(3600).optional(),
   PROMETHEUS_URL: optionalStr,
   OTEL_EXPORTER_OTLP_ENDPOINT: optionalStr,
   SMTP_URL: optionalStr,
@@ -103,4 +105,12 @@ export function resetEnvCache(): void {
 /** Configured memory backend. Reachability is checked at runtime; unreachable → local-fallback. */
 export function configuredMemoryBackend(env: Env): 'hindsight' | 'local-fallback' {
   return env.HINDSIGHT_URL ? 'hindsight' : 'local-fallback';
+}
+
+/** Effective action cooldown override in ms (null = use each action's built-in cooldown). */
+export function cooldownOverrideMs(
+  env: Pick<Env, 'COOLDOWN_SECONDS' | 'DEMO_MODE' | 'NODE_ENV'>,
+): number | null {
+  if (env.COOLDOWN_SECONDS !== undefined) return env.COOLDOWN_SECONDS * 1000;
+  return env.DEMO_MODE || env.NODE_ENV === 'test' ? 5_000 : null;
 }
