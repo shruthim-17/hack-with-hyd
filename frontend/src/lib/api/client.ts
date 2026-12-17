@@ -74,7 +74,9 @@ export function createApiClient(options: ApiClientOptions = {}): {
   const refresh = (): Promise<AuthResponse> => {
     if (!inflight) {
       inflight = http
-        .post<AuthResponse>(API_ROUTES.auth.refresh, undefined, { _retry: true } as AxiosRequestConfig)
+        .post<AuthResponse>(API_ROUTES.auth.refresh, undefined, {
+          _retry: true,
+        } as AxiosRequestConfig)
         .then((res) => {
           tokenStore.set(res.data.accessToken);
           return res.data;

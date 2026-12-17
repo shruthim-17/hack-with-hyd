@@ -33,6 +33,7 @@ export const API_ROUTES = {
     investigation: (incidentId: string) => `/ai/investigation/${incidentId}`,
     compare: (incidentId: string) => `/ai/compare/${incidentId}`,
     status: '/ai/status',
+    memoryMode: '/ai/memory-mode',
   },
   memory: {
     list: '/memory',
@@ -64,6 +65,7 @@ export const API_ROUTES = {
     scenarios: '/simulation/scenarios',
     trigger: '/simulation/trigger',
     reset: '/simulation/reset',
+    state: '/simulation/state',
   },
   audit: { list: '/audit', verify: '/audit/verify' },
   security: {

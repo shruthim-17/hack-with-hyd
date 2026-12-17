@@ -19,18 +19,32 @@ const MODES = [
   { value: 'ON', label: 'Memory on' },
 ] as const;
 
-function Column({ mode, report, large }: { mode: MemoryMode; report: InvestigationReport | null; large: boolean }) {
+function Column({
+  mode,
+  report,
+  large,
+}: {
+  mode: MemoryMode;
+  report: InvestigationReport | null;
+  large: boolean;
+}) {
   const out = report?.output ?? null;
   return (
     <div
       className={cn(
         'flex flex-col gap-3 rounded-md border p-4',
-        mode === 'ON' ? 'border-signal bg-signal-soft/30' : 'border-dashed border-line-strong bg-bg',
+        mode === 'ON'
+          ? 'border-signal bg-signal-soft/30'
+          : 'border-dashed border-line-strong bg-bg',
       )}
       aria-label={`Investigation with memory ${mode}`}
     >
       <div className="flex items-center gap-2">
-        {mode === 'ON' ? <Brain className="size-4 text-signal" aria-hidden /> : <BrainCircuit className="size-4 text-muted" aria-hidden />}
+        {mode === 'ON' ? (
+          <Brain className="size-4 text-signal" aria-hidden />
+        ) : (
+          <BrainCircuit className="size-4 text-muted" aria-hidden />
+        )}
         <p className={cn('font-medium text-text', large ? 'text-lg' : 'text-md')}>
           Memory {mode === 'ON' ? 'on: Hindsight recall' : 'off: no recall'}
         </p>
@@ -49,7 +63,9 @@ function Column({ mode, report, large }: { mode: MemoryMode; report: Investigati
           <Skeleton className="h-3 w-5/6" />
         </div>
       ) : !out ? (
-        <p className="text-sm text-muted">{report.fallbackReason ?? 'The investigation did not produce a result.'}</p>
+        <p className="text-sm text-muted">
+          {report.fallbackReason ?? 'The investigation did not produce a result.'}
+        </p>
       ) : (
         <>
           <ConfidenceMeter value={out.confidence} size={large ? 'lg' : 'md'} />
@@ -60,11 +76,15 @@ function Column({ mode, report, large }: { mode: MemoryMode; report: Investigati
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <div>
               <Label2xs>Recommends</Label2xs>
-              <p className="mt-0.5 font-mono text-sm text-text">{humanize(out.recommendedActionId)}</p>
+              <p className="mt-0.5 font-mono text-sm text-text">
+                {humanize(out.recommendedActionId)}
+              </p>
             </div>
             <div>
               <Label2xs>Latency</Label2xs>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-text">{formatDuration(report.latencyMs)}</p>
+              <p className="mt-0.5 font-mono text-sm tabular-nums text-text">
+                {formatDuration(report.latencyMs)}
+              </p>
             </div>
           </div>
           {out.memoryInfluence ? <p className="text-sm text-muted">{out.memoryInfluence}</p> : null}
@@ -79,11 +99,15 @@ function Column({ mode, report, large }: { mode: MemoryMode; report: Investigati
                   </li>
                 ))}
                 {report.memory.backend === 'local-fallback' ? (
-                  <li><BackendBadge backend="local-fallback" /></li>
+                  <li>
+                    <BackendBadge backend="local-fallback" />
+                  </li>
                 ) : null}
               </ul>
             ) : (
-              <p className="mt-0.5 text-sm text-muted">{mode === 'OFF' ? 'None: recall disabled.' : 'Nothing similar recalled.'}</p>
+              <p className="mt-0.5 text-sm text-muted">
+                {mode === 'OFF' ? 'None: recall disabled.' : 'Nothing similar recalled.'}
+              </p>
             )}
           </div>
         </>
@@ -96,11 +120,18 @@ function Column({ mode, report, large }: { mode: MemoryMode; report: Investigati
  * Memory ON/OFF toggle + side-by-side comparison. Toggling runs POST /ai/investigate/:id
  * with `{ memoryMode }`; GET /ai/compare/:id fills both columns.
  */
-export function MemoryComparison({ incidentId, large = false }: { incidentId: string; large?: boolean }) {
+export function MemoryComparison({
+  incidentId,
+  large = false,
+}: {
+  incidentId: string;
+  large?: boolean;
+}) {
   const canInvestigate = useCan('ai:investigate');
   const compare = useComparison(incidentId);
   const investigate = useInvestigate(incidentId);
-  const current: MemoryMode = investigate.variables ?? (compare.data?.on ? 'ON' : compare.data?.off ? 'OFF' : 'ON');
+  const current: MemoryMode =
+    investigate.variables ?? (compare.data?.on ? 'ON' : compare.data?.off ? 'OFF' : 'ON');
 
   const run = (mode: MemoryMode) =>
     investigate.mutate(mode, {
@@ -124,14 +155,25 @@ export function MemoryComparison({ incidentId, large = false }: { incidentId: st
           onChange={(m) => run(m)}
         />
         {canInvestigate ? (
-          <Button size={large ? 'md' : 'sm'} onClick={() => run(current)} loading={investigate.isPending}>
+          <Button
+            size={large ? 'md' : 'sm'}
+            onClick={() => run(current)}
+            loading={investigate.isPending}
+          >
             Re-run with memory {current.toLowerCase()}
           </Button>
         ) : (
-          <span className="text-xs text-muted">Your role can view comparisons but not run investigations.</span>
+          <span className="text-xs text-muted">
+            Your role can view comparisons but not run investigations.
+          </span>
         )}
         {delta !== null ? (
-          <span className={cn('ml-auto font-mono tabular-nums text-text', large ? 'text-lg' : 'text-sm')}>
+          <span
+            className={cn(
+              'ml-auto font-mono tabular-nums text-text',
+              large ? 'text-lg' : 'text-sm',
+            )}
+          >
             Memory adds {delta >= 0 ? '+' : ''}
             {formatRatio(delta)} confidence
           </span>
@@ -143,7 +185,11 @@ export function MemoryComparison({ incidentId, large = false }: { incidentId: st
           <Skeleton className="h-56" />
         </div>
       ) : compare.isError ? (
-        <ErrorState error={compare.error} title="Could not load the comparison." onRetry={() => void compare.refetch()} />
+        <ErrorState
+          error={compare.error}
+          title="Could not load the comparison."
+          onRetry={() => void compare.refetch()}
+        />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           <Column mode="OFF" report={off} large={large} />

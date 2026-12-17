@@ -10,7 +10,13 @@ interface StepLike {
 }
 
 /** Live investigation progress (merged from the report and `investigation:progress`). */
-export function InvestigationSteps({ steps, running }: { steps: readonly StepLike[]; running: boolean }) {
+export function InvestigationSteps({
+  steps,
+  running,
+}: {
+  steps: readonly StepLike[];
+  running: boolean;
+}) {
   const byStep = new Map(steps.map((s) => [s.step, s]));
   const doneIdx = Math.max(-1, ...steps.map((s) => INVESTIGATION_STEPS.indexOf(s.step)));
   return (
@@ -28,7 +34,11 @@ export function InvestigationSteps({ steps, running }: { steps: readonly StepLik
               )}
               aria-hidden
             >
-              {done ? <Check className="size-3 text-sage" /> : current ? <Loader2 className="size-3 animate-spin text-ember" /> : null}
+              {done ? (
+                <Check className="size-3 text-sage" />
+              ) : current ? (
+                <Loader2 className="size-3 animate-spin text-ember" />
+              ) : null}
             </span>
             <span className={cn('min-w-0 flex-1', done || current ? 'text-text' : 'text-muted')}>
               {humanize(step)}

@@ -16,7 +16,18 @@ export function Sparkline({
 }) {
   const id = useId();
   if (values.length < 2) {
-    return <svg width={width} height={height} aria-hidden className="opacity-40"><line x1={0} x2={width} y1={height / 2} y2={height / 2} stroke="var(--line-strong)" strokeDasharray="2 3" /></svg>;
+    return (
+      <svg width={width} height={height} aria-hidden className="opacity-40">
+        <line
+          x1={0}
+          x2={width}
+          y1={height / 2}
+          y2={height / 2}
+          stroke="var(--line-strong)"
+          strokeDasharray="2 3"
+        />
+      </svg>
+    );
   }
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -43,7 +54,14 @@ export function Sparkline({
         </linearGradient>
       </defs>
       <path d={`${d} L${width},${height} L0,${height} Z`} fill={`url(#${id})`} />
-      <path d={d} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <path
+        d={d}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

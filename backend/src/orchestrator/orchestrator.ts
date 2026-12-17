@@ -9,6 +9,7 @@ import {
   SOCKET_EVENTS,
   type ActionId,
   type Approval,
+  type Category,
   type Environment,
   type FailureDetected,
   type Incident,
@@ -220,13 +221,15 @@ export class Orchestrator {
       return;
     }
     const factRefs = out.facts.flatMap((f) => f.evidenceRefs);
+    const detected = await IncidentModel.findById(incidentId).select('category').lean();
+    const category = refineCategory((detected?.category ?? 'UNKNOWN') as Category, out.category);
     await IncidentModel.updateOne(
       { _id: incidentId },
       {
         $set: {
           investigation: out,
           rootCause: out.rootCause,
-          category: out.category,
+          category,
           severity: out.severity,
           recommendedAction: out.recommendedActionId,
           aiSummary: out.summary,
@@ -697,4 +700,22 @@ export class Orchestrator {
       on: on ? toReportDto(on as Lean) : null,
     };
   }
+}
+
+/** Symptom categories describe what users see; cause categories describe why. */
+const SYMPTOM_CATEGORIES: readonly Category[] = [
+  'HTTP_ERRORS',
+  'AVAILABILITY',
+  'LATENCY',
+  'UNKNOWN',
+];
+
+/**
+ * Detection derives cause categories (DATABASE, CONFIGURATION, ...) from log evidence. A symptom
+ * category from the investigation must not overwrite that; a cause category may refine it.
+ */
+export function refineCategory(detected: Category, investigated: Category): Category {
+  if (!SYMPTOM_CATEGORIES.includes(detected) && SYMPTOM_CATEGORIES.includes(investigated))
+    return detected;
+  return investigated;
 }

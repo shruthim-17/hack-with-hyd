@@ -9,7 +9,15 @@ interface PanelProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
 }
 
 /** Card: surface + 1px hairline, sharp radius. Section landmark when titled. */
-export function Panel({ title, eyebrow, actions, padded = true, className, children, ...rest }: PanelProps) {
+export function Panel({
+  title,
+  eyebrow,
+  actions,
+  padded = true,
+  className,
+  children,
+  ...rest
+}: PanelProps) {
   return (
     <section className={cn('rounded-md border border-line bg-surface', className)} {...rest}>
       {title || actions ? (

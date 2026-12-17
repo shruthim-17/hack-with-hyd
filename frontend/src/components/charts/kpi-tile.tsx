@@ -35,11 +35,22 @@ export function KpiTile({
       <Label2xs>{label}</Label2xs>
       <div className="mt-2 flex items-end justify-between gap-3">
         <p className="font-display text-2xl font-semibold tabular-nums tracking-[-0.03em] text-text">
-          {display ?? (value === null || value === undefined ? '—' : <CountUp value={value} format={format} />)}
+          {display ??
+            (value === null || value === undefined ? (
+              '—'
+            ) : (
+              <CountUp value={value} format={format} />
+            ))}
         </p>
         {spark && spark.length > 1 ? (
           <div className="h-7 w-24 shrink-0">
-            <Sparkline values={spark} color={sparkColor} width={96} height={28} label={`${label} trend`} />
+            <Sparkline
+              values={spark}
+              color={sparkColor}
+              width={96}
+              height={28}
+              label={`${label} trend`}
+            />
           </div>
         ) : null}
       </div>

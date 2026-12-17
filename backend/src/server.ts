@@ -28,7 +28,13 @@ async function main(): Promise<void> {
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
   logger.info('mongo connected');
 
-  const server = http.createServer();
+  // Register the HTTP handler before Socket.IO attaches: Socket.IO wraps existing listeners and
+  // claims /socket.io/ itself. A second 'request' listener would answer those requests twice.
+  let handler: http.RequestListener = (_req, res) => {
+    res.statusCode = 503;
+    res.end();
+  };
+  const server = http.createServer((req, res) => handler(req, res));
   const sockets = createSocketServer(server, {
     jwtSecret: env.JWT_SECRET,
     corsOrigin: [env.FRONTEND_URL],
@@ -41,7 +47,7 @@ async function main(): Promise<void> {
     isDbUp: () => mongoose.connection.readyState === 1,
     routers: runtime.routers,
   });
-  server.on('request', app);
+  handler = app;
 
   server.listen(env.PORT, () =>
     logger.info(`backend listening on :${env.PORT} (demo=${env.DEMO_MODE})`),

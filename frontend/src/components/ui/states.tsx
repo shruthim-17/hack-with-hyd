@@ -21,7 +21,12 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-2 px-4 py-10 text-center', className)}>
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center gap-2 px-4 py-10 text-center',
+        className,
+      )}
+    >
       <span aria-hidden className="font-mono text-xl text-muted">
         {glyph}
       </span>
@@ -54,7 +59,10 @@ export function ErrorState({
           ? error.message
           : 'Unknown error';
   return (
-    <div role="alert" className={cn('flex flex-col items-center gap-2 px-4 py-8 text-center', className)}>
+    <div
+      role="alert"
+      className={cn('flex flex-col items-center gap-2 px-4 py-8 text-center', className)}
+    >
       <OctagonX className="size-6 text-crimson" aria-hidden />
       <p className="text-base font-medium text-text">{title}</p>
       <p className="max-w-[60ch] text-sm text-muted">{message}</p>
@@ -80,10 +88,19 @@ interface QueryViewProps<T> {
 }
 
 /** Renders skeleton → error (retry) → empty → content for one query. */
-export function QueryView<T>({ query, skeleton, isEmpty, empty, errorTitle, children }: QueryViewProps<T>) {
+export function QueryView<T>({
+  query,
+  skeleton,
+  isEmpty,
+  empty,
+  errorTitle,
+  children,
+}: QueryViewProps<T>) {
   if (query.isPending) return <>{skeleton ?? <SkeletonRows />}</>;
   if (query.isError)
-    return <ErrorState error={query.error} title={errorTitle} onRetry={() => void query.refetch()} />;
+    return (
+      <ErrorState error={query.error} title={errorTitle} onRetry={() => void query.refetch()} />
+    );
   const data = query.data as T;
   if (isEmpty?.(data)) return <>{empty ?? <EmptyState title="Nothing here yet." />}</>;
   return <>{children(data)}</>;

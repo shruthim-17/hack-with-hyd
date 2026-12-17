@@ -46,7 +46,11 @@ export function AppShell() {
       <IconRail />
       <div className="md:pl-rail">
         <PulseBar onOpenPalette={() => setPaletteOpen(true)} />
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] px-3 pb-24 pt-5 focus:outline-none sm:px-5 md:pb-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1600px] px-3 pb-24 pt-5 focus:outline-none sm:px-5 md:pb-10"
+        >
           <Suspense fallback={<SkeletonGrid count={8} />}>
             <Outlet />
           </Suspense>

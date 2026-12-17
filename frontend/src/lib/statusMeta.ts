@@ -48,7 +48,10 @@ export const SEVERITY_TONE: Record<Severity, Tone> = {
   P3: 'signal',
 };
 
-export const STATUS_META: Record<IncidentStatus, { tone: Tone; icon: LucideIcon; label: string; spin?: boolean }> = {
+export const STATUS_META: Record<
+  IncidentStatus,
+  { tone: Tone; icon: LucideIcon; label: string; spin?: boolean }
+> = {
   DETECTED: { tone: 'ember', icon: Flame, label: 'Detected' },
   INVESTIGATING: { tone: 'ember', icon: Search, label: 'Investigating' },
   IDENTIFIED: { tone: 'ember', icon: Brain, label: 'Identified' },
@@ -60,7 +63,10 @@ export const STATUS_META: Record<IncidentStatus, { tone: Tone; icon: LucideIcon;
   ESCALATED: { tone: 'crimson', icon: OctagonX, label: 'Escalated' },
 };
 
-export const MEMORY_LABEL_META: Record<MemoryLabel, { tone: Tone; icon: LucideIcon; label: string }> = {
+export const MEMORY_LABEL_META: Record<
+  MemoryLabel,
+  { tone: Tone; icon: LucideIcon; label: string }
+> = {
   SUCCESSFUL_FIX: { tone: 'sage', icon: CircleCheck, label: 'Successful fix' },
   FAILED_FIX: { tone: 'crimson', icon: OctagonX, label: 'Failed fix' },
   REJECTED: { tone: 'amber', icon: CircleSlash, label: 'Rejected' },

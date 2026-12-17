@@ -11,7 +11,15 @@ const STROKES = [
   'M22 37 L26 44',
 ];
 
-export function PhoenixMark({ size = 28, animate = true, className }: { size?: number; animate?: boolean; className?: string }) {
+export function PhoenixMark({
+  size = 28,
+  animate = true,
+  className,
+}: {
+  size?: number;
+  animate?: boolean;
+  className?: string;
+}) {
   const reduce = useReducedMotion();
   const draw = animate && !reduce;
   return (
@@ -34,7 +42,11 @@ export function PhoenixMark({ size = 28, animate = true, className }: { size?: n
           strokeLinejoin="miter"
           initial={draw ? { pathLength: 0, opacity: 0 } : false}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: i === 0 ? 0.7 : 0.35, delay: i === 0 ? 0 : 0.45 + i * 0.07, ease: easings.out }}
+          transition={{
+            duration: i === 0 ? 0.7 : 0.35,
+            delay: i === 0 ? 0 : 0.45 + i * 0.07,
+            ease: easings.out,
+          }}
         />
       ))}
     </svg>
@@ -44,7 +56,11 @@ export function PhoenixMark({ size = 28, animate = true, className }: { size?: n
 /** Deccan four-arch lattice, ~4% opacity, slow 60s drift. Decorative: hidden for reduced motion. */
 export function DeccanLattice() {
   return (
-    <div aria-hidden data-motion="decorative" className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.05]">
+    <div
+      aria-hidden
+      data-motion="decorative"
+      className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.05]"
+    >
       <svg className="absolute -inset-[20%] h-[140%] w-[140%] motion-safe:animate-[lattice-drift_60s_linear_infinite]">
         <defs>
           <pattern id="deccan-arch" width="96" height="96" patternUnits="userSpaceOnUse">

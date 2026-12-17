@@ -25,6 +25,7 @@
     "seed": "npm run seed -w @phoenix/backend",
     "demo:reset": "npm run demo:reset -w @phoenix/backend",
     "demo:run": "npm run demo:run -w @phoenix/backend",
+    "test:e2e": "npm run demo:reset && playwright test -c e2e/playwright.config.ts",
     "secrets:check": "node scripts/secrets-check.mjs",
     "env:encrypt": "dotenvx encrypt -f .env",
     "prepare": "husky || true"

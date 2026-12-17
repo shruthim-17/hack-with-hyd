@@ -17,7 +17,11 @@ export function Segmented<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-sm border border-line-strong bg-bg p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex rounded-sm border border-line-strong bg-bg p-0.5"
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (

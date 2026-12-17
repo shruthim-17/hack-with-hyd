@@ -51,15 +51,34 @@ export default function LoginPage() {
     <AuthLayout title="Sign in" subtitle="Welcome back to the console.">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Email">
-          {(p) => <Input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />}
+          {(p) => (
+            <Input
+              {...p}
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          )}
         </Field>
         <Field label="Password">
           {(p) => (
-            <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Input
+              {...p}
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           )}
         </Field>
         {error ? (
-          <p role="alert" className="rounded-sm border border-crimson bg-crimson-soft px-3 py-2 text-sm text-text">
+          <p
+            role="alert"
+            className="rounded-sm border border-crimson bg-crimson-soft px-3 py-2 text-sm text-text"
+          >
             {error}
           </p>
         ) : null}

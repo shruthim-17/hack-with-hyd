@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Brain, CircleCheck, CircleDashed, Flame, OctagonX, TriangleAlert, type LucideIcon } from 'lucide-react';
+import {
+  Brain,
+  CircleCheck,
+  CircleDashed,
+  Flame,
+  OctagonX,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   SEVERITY_LABEL,
   type AppHealth,
@@ -46,7 +54,12 @@ export function Chip({
         className,
       )}
     >
-      {Icon ? <Icon aria-hidden className={cn('size-3.5 shrink-0', t.icon, spin && 'motion-safe:animate-spin')} /> : null}
+      {Icon ? (
+        <Icon
+          aria-hidden
+          className={cn('size-3.5 shrink-0', t.icon, spin && 'motion-safe:animate-spin')}
+        />
+      ) : null}
       <span className="truncate">{children}</span>
     </span>
   );
@@ -61,9 +74,18 @@ export function HealthChip({ status }: { status: AppHealth }) {
   );
 }
 
-export function SeverityChip({ severity, withLabel = true }: { severity: Severity; withLabel?: boolean }) {
+export function SeverityChip({
+  severity,
+  withLabel = true,
+}: {
+  severity: Severity;
+  withLabel?: boolean;
+}) {
   return (
-    <Chip tone={SEVERITY_TONE[severity]} icon={severity === 'P0' ? OctagonX : severity === 'P1' ? Flame : TriangleAlert}>
+    <Chip
+      tone={SEVERITY_TONE[severity]}
+      icon={severity === 'P0' ? OctagonX : severity === 'P1' ? Flame : TriangleAlert}
+    >
       {severity}
       {withLabel ? ` ${SEVERITY_LABEL[severity]}` : ''}
     </Chip>
@@ -95,7 +117,11 @@ export function BackendBadge({ backend }: { backend: MemoryBackend }) {
       Hindsight
     </Chip>
   ) : (
-    <Chip tone="muted" icon={CircleDashed} title="Hindsight unreachable: local cosine fallback answered">
+    <Chip
+      tone="muted"
+      icon={CircleDashed}
+      title="Hindsight unreachable: local cosine fallback answered"
+    >
       Local fallback
     </Chip>
   );
@@ -112,8 +138,11 @@ export function RiskChip({ risk }: { risk: RiskLevel }) {
 export function LiveDot({ tone = 'signal', label }: { tone?: Tone; label?: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={cn('size-2 rounded-full motion-safe:animate-pulse-dot', TONE[tone].dot)} />
+      <span
+        aria-hidden
+        className={cn('size-2 rounded-full motion-safe:animate-pulse-dot', TONE[tone].dot)}
+      />
       {label ? <span className="text-xs text-text">{label}</span> : null}
-          </span>
+    </span>
   );
 }

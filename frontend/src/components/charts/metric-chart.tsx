@@ -1,11 +1,19 @@
 import { useMemo } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import type { Metric } from '@phoenix/shared';
 import { axisProps, chartChrome, gridProps, marks } from '@/design/chartTheme';
 import { METRIC_META, formatMetric, type MetricKey } from '@/lib/metricMeta';
 import { formatTime } from '@/lib/format';
 import { ChartFrame, ChartTooltip } from './chart-parts';
-
 
 /** One metric, one y-axis (DESIGN.md §8). Time on x. */
 export function MetricChart({
@@ -38,7 +46,9 @@ export function MetricChart({
       legend={
         <p className="flex items-baseline gap-2">
           <span className="text-xs text-muted">{meta.label}</span>
-          <span className="font-mono text-sm text-text tabular-nums">{last !== undefined ? fmt(last) : '—'}</span>
+          <span className="font-mono text-sm text-text tabular-nums">
+            {last !== undefined ? fmt(last) : '—'}
+          </span>
         </p>
       }
       table={{
@@ -57,7 +67,11 @@ export function MetricChart({
             minTickGap={40}
             {...axisProps}
           />
-          <YAxis width={44} {...axisProps} domain={meta.unit === '%' ? [0, 'auto'] : ['auto', 'auto']} />
+          <YAxis
+            width={44}
+            {...axisProps}
+            domain={meta.unit === '%' ? [0, 'auto'] : ['auto', 'auto']}
+          />
           <Tooltip
             cursor={{ stroke: chartChrome.cursor }}
             content={(p) => (
@@ -71,7 +85,17 @@ export function MetricChart({
             )}
           />
           {markerT ? (
-            <ReferenceLine x={markerT} stroke="var(--ember)" strokeDasharray="3 3" label={{ value: 'failure', fill: 'var(--muted)', fontSize: 10, position: 'insideTopRight' }} />
+            <ReferenceLine
+              x={markerT}
+              stroke="var(--ember)"
+              strokeDasharray="3 3"
+              label={{
+                value: 'failure',
+                fill: 'var(--muted)',
+                fontSize: 10,
+                position: 'insideTopRight',
+              }}
+            />
           ) : null}
           <Line
             type="monotone"

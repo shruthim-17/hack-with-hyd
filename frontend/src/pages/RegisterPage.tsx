@@ -37,28 +37,61 @@ export default function RegisterPage() {
       navigate('/', { replace: true });
     } catch (err) {
       const e2 = toApiError(err);
-      setFormError(e2.code === 'CONFLICT' ? 'An account with this email already exists.' : e2.message);
+      setFormError(
+        e2.code === 'CONFLICT' ? 'An account with this email already exists.' : e2.message,
+      );
     } finally {
       setPending(false);
     }
   };
 
-  const set = (k: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <AuthLayout title="Create your account" subtitle="New accounts start as Viewer. An admin can grant more access.">
+    <AuthLayout
+      title="Create your account"
+      subtitle="New accounts start as Viewer. An admin can grant more access."
+    >
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Name" error={errors.name}>
-          {(p) => <Input {...p} autoComplete="name" value={form.name} onChange={set('name')} required />}
+          {(p) => (
+            <Input {...p} autoComplete="name" value={form.name} onChange={set('name')} required />
+          )}
         </Field>
         <Field label="Email" error={errors.email}>
-          {(p) => <Input {...p} type="email" autoComplete="email" value={form.email} onChange={set('email')} required />}
+          {(p) => (
+            <Input
+              {...p}
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              onChange={set('email')}
+              required
+            />
+          )}
         </Field>
-        <Field label="Password" error={errors.password} hint="10+ characters with upper and lower case letters and a digit.">
-          {(p) => <Input {...p} type="password" autoComplete="new-password" value={form.password} onChange={set('password')} required />}
+        <Field
+          label="Password"
+          error={errors.password}
+          hint="10+ characters with upper and lower case letters and a digit."
+        >
+          {(p) => (
+            <Input
+              {...p}
+              type="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={set('password')}
+              required
+            />
+          )}
         </Field>
         {formError ? (
-          <p role="alert" className="rounded-sm border border-crimson bg-crimson-soft px-3 py-2 text-sm text-text">
+          <p
+            role="alert"
+            className="rounded-sm border border-crimson bg-crimson-soft px-3 py-2 text-sm text-text"
+          >
             {formError}
           </p>
         ) : null}

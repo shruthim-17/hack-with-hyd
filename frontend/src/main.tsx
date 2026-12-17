@@ -5,6 +5,9 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 import { App } from './App';
+import { initTheme } from './lib/theme';
+
+initTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element missing');

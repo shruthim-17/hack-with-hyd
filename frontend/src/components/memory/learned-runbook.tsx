@@ -9,7 +9,14 @@ import { BackendBadge } from '@/components/ui/status';
 export function LearnedRunbookCard({ applicationId }: { applicationId: string }) {
   const q = useRunbook(applicationId);
   if (q.isPending) return <Skeleton className="h-40 w-full" />;
-  if (q.isError) return <ErrorState error={q.error} title="Could not load the learned runbook." onRetry={() => void q.refetch()} />;
+  if (q.isError)
+    return (
+      <ErrorState
+        error={q.error}
+        title="Could not load the learned runbook."
+        onRetry={() => void q.refetch()}
+      />
+    );
   const rb = q.data;
   if (!rb || !rb.text.trim()) {
     return (

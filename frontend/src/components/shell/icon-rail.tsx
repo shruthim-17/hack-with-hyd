@@ -11,7 +11,9 @@ import { PhoenixMark } from './phoenix-mark';
 export function IconRail() {
   const { user } = useAuth();
   const [pinned, setPinned] = useState(false);
-  const items = NAV_ITEMS.filter((i) => !i.permission || (user && hasPermission(user.role, i.permission)));
+  const items = NAV_ITEMS.filter(
+    (i) => !i.permission || (user && hasPermission(user.role, i.permission)),
+  );
 
   return (
     <>
@@ -59,7 +61,11 @@ export function IconRail() {
           aria-label={pinned ? 'Unpin navigation' : 'Pin navigation open'}
           className="m-2 flex h-9 items-center gap-3 rounded-sm px-[14px] text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {pinned ? <PinOff className="size-4 shrink-0" aria-hidden /> : <Pin className="size-4 shrink-0" aria-hidden />}
+          {pinned ? (
+            <PinOff className="size-4 shrink-0" aria-hidden />
+          ) : (
+            <Pin className="size-4 shrink-0" aria-hidden />
+          )}
           <span className="whitespace-nowrap text-xs opacity-0 transition-opacity group-hover/rail:opacity-100 group-data-[pinned]/rail:opacity-100">
             {pinned ? 'Unpin' : 'Pin open'}
           </span>
@@ -86,7 +92,9 @@ export function IconRail() {
               }
             >
               <item.icon className="size-5" aria-hidden />
-              <span className="max-w-full truncate px-1">{item.label.replace('Live ', '').replace('AI ', '')}</span>
+              <span className="max-w-full truncate px-1">
+                {item.label.replace('Live ', '').replace('AI ', '')}
+              </span>
             </NavLink>
           ))}
       </nav>

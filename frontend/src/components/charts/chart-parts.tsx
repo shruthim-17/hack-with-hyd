@@ -33,7 +33,9 @@ export function ChartTooltip({
             <span aria-hidden className="size-2 rounded-full" style={{ background: p.color }} />
             <span className="text-muted">{String(p.name ?? '')}</span>
             <span className="ml-auto font-mono text-text tabular-nums">
-              {typeof p.value === 'number' ? formatValue(p.value, String(p.name)) : String(p.value ?? '—')}
+              {typeof p.value === 'number'
+                ? formatValue(p.value, String(p.name))
+                : String(p.value ?? '—')}
             </span>
           </li>
         ))}
@@ -88,7 +90,11 @@ export function ChartFrame({
           aria-pressed={asTable}
           aria-label={asTable ? 'Show chart' : 'Show data table'}
         >
-          {asTable ? <LineIcon className="size-4" aria-hidden /> : <Table2 className="size-4" aria-hidden />}
+          {asTable ? (
+            <LineIcon className="size-4" aria-hidden />
+          ) : (
+            <Table2 className="size-4" aria-hidden />
+          )}
         </button>
       </div>
       {asTable ? (
@@ -97,7 +103,10 @@ export function ChartFrame({
             <thead className="sticky top-0 bg-surface-2">
               <tr>
                 {table.columns.map((c) => (
-                  <th key={c} className="px-2 py-1.5 font-mono text-2xs uppercase tracking-[0.06em] text-muted">
+                  <th
+                    key={c}
+                    className="px-2 py-1.5 font-mono text-2xs uppercase tracking-[0.06em] text-muted"
+                  >
                     {c}
                   </th>
                 ))}

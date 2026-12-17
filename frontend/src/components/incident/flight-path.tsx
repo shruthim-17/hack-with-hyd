@@ -28,7 +28,17 @@ const STATE_LABEL: Record<StageView['state'], string> = {
   skipped: 'skipped',
 };
 
-function Node({ v, size, selected, onSelect }: { v: StageView; size: 'md' | 'lg'; selected: boolean; onSelect: () => void }) {
+function Node({
+  v,
+  size,
+  selected,
+  onSelect,
+}: {
+  v: StageView;
+  size: 'md' | 'lg';
+  selected: boolean;
+  onSelect: () => void;
+}) {
   const reduce = useReducedMotion();
   const dim = size === 'lg' ? 'size-11' : 'size-7';
   const icon = size === 'lg' ? 'size-5' : 'size-3.5';
@@ -44,7 +54,11 @@ function Node({ v, size, selected, onSelect }: { v: StageView; size: 'md' | 'lg'
       <motion.span
         key={v.state}
         animate={v.state === 'active' && !reduce ? { scale: [...stagePulse.scale] } : undefined}
-        transition={v.state === 'active' ? { ...stagePulse.transition, repeat: Infinity, repeatDelay: 1.2 } : undefined}
+        transition={
+          v.state === 'active'
+            ? { ...stagePulse.transition, repeat: Infinity, repeatDelay: 1.2 }
+            : undefined
+        }
         className={cn(
           'relative z-10 grid place-items-center rounded-full border-2 bg-surface transition-colors duration-200',
           dim,
@@ -58,7 +72,9 @@ function Node({ v, size, selected, onSelect }: { v: StageView; size: 'md' | 'lg'
       >
         {v.state === 'done' ? <Check className={cn(icon, 'text-sage')} aria-hidden /> : null}
         {v.state === 'failed' ? <X className={cn(icon, 'text-crimson')} aria-hidden /> : null}
-        {v.state === 'active' ? <span className="size-2 rounded-full bg-on-accent" aria-hidden /> : null}
+        {v.state === 'active' ? (
+          <span className="size-2 rounded-full bg-on-accent" aria-hidden />
+        ) : null}
       </motion.span>
       <span
         className={cn(
@@ -69,7 +85,9 @@ function Node({ v, size, selected, onSelect }: { v: StageView; size: 'md' | 'lg'
       >
         {STAGE_LABEL[v.stage]}
       </span>
-      <span className={cn('font-mono tabular-nums text-muted', size === 'lg' ? 'text-xs' : 'text-2xs')}>
+      <span
+        className={cn('font-mono tabular-nums text-muted', size === 'lg' ? 'text-xs' : 'text-2xs')}
+      >
         {v.at && v.state !== 'pending' ? formatTime(v.at) : '—'}
         <br />
         {v.durationMs !== null && v.state !== 'pending' ? formatDuration(v.durationMs) : ' '}
@@ -90,11 +108,21 @@ export function FlightPath({ incident, size = 'md', interactive = true }: Flight
         resolvedAt: incident.resolvedAt,
         timeline: timeline ?? [],
       }),
-    [incident.status, incident.detectedAt, incident.failureStartedAt, incident.resolvedAt, timeline],
+    [
+      incident.status,
+      incident.detectedAt,
+      incident.failureStartedAt,
+      incident.resolvedAt,
+      timeline,
+    ],
   );
   const [selected, setSelected] = useState<number | null>(null);
-  const reached = stages.filter((s) => s.state === 'done' || s.state === 'active' || s.state === 'failed');
-  const progress = reached.length ? (Math.max(...reached.map((s) => s.index)) / (stages.length - 1)) * 100 : 0;
+  const reached = stages.filter(
+    (s) => s.state === 'done' || s.state === 'active' || s.state === 'failed',
+  );
+  const progress = reached.length
+    ? (Math.max(...reached.map((s) => s.index)) / (stages.length - 1)) * 100
+    : 0;
   const sel = selected !== null ? stages[selected] : null;
   const half = size === 'lg' ? 'top-[22px]' : 'top-[14px]';
 
@@ -105,20 +133,25 @@ export function FlightPath({ incident, size = 'md', interactive = true }: Flight
           <div aria-hidden className={cn('absolute left-[4.5%] right-[4.5%] h-px bg-line', half)} />
           <div
             aria-hidden
-            className={cn('absolute left-[4.5%] h-0.5 origin-left bg-[linear-gradient(90deg,var(--sage),var(--sage)_70%,var(--ember))] transition-[width] duration-500 ease-out', half)}
+            className={cn(
+              'absolute left-[4.5%] h-0.5 origin-left bg-[linear-gradient(90deg,var(--sage),var(--sage)_70%,var(--ember))] transition-[width] duration-500 ease-out',
+              half,
+            )}
             style={{ width: `${progress * 0.91}%` }}
           />
           <ol className="relative grid grid-cols-11" aria-label="Incident lifecycle">
-          {stages.map((v) => (
-            <li key={v.stage} className="flex justify-center">
-              <Node
-                v={v}
-                size={size}
-                selected={selected === v.index}
-                onSelect={() => interactive && setSelected((s) => (s === v.index ? null : v.index))}
-              />
-            </li>
-          ))}
+            {stages.map((v) => (
+              <li key={v.stage} className="flex justify-center">
+                <Node
+                  v={v}
+                  size={size}
+                  selected={selected === v.index}
+                  onSelect={() =>
+                    interactive && setSelected((s) => (s === v.index ? null : v.index))
+                  }
+                />
+              </li>
+            ))}
           </ol>
         </div>
       </div>
@@ -139,7 +172,9 @@ export function FlightPath({ incident, size = 'md', interactive = true }: Flight
             </ul>
           ) : (
             <p className="text-sm text-muted">
-              {sel.state === 'pending' ? 'This stage has not started yet.' : 'No timeline events recorded for this stage.'}
+              {sel.state === 'pending'
+                ? 'This stage has not started yet.'
+                : 'No timeline events recorded for this stage.'}
             </p>
           )}
         </div>

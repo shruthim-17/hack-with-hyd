@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 
 /** Counts up over 800ms on first render only; later updates snap. Reduced motion: no animation. */
-export function CountUp({ value, format = (n) => String(Math.round(n)) }: { value: number; format?: (n: number) => string }) {
+export function CountUp({
+  value,
+  format = (n) => String(Math.round(n)),
+}: {
+  value: number;
+  format?: (n: number) => string;
+}) {
   const reduce = useReducedMotion();
   const [shown, setShown] = useState(reduce ? value : 0);
   const animated = useRef(false);

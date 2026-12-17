@@ -7,6 +7,8 @@ export const qk = {
   aiStatus: ['ai', 'status'] as const,
   applications: ['applications'] as const,
   monitoringHealth: ['monitoring', 'health'] as const,
+  applicationDetail: (id: string) => ['monitoring', 'application', id] as const,
+  simulationState: ['simulation', 'state'] as const,
   metrics: (params: TimeRangeParams) => ['monitoring', 'metrics', params] as const,
   metricsAll: ['monitoring', 'metrics'] as const,
   /** Live ring buffer fed by `metric:new` (per application, plus `fleet`). */

@@ -27,7 +27,9 @@ export function NotificationBell() {
   const readAll = useMutation({
     mutationFn: api.notifications.readAll,
     onMutate: () =>
-      qc.setQueryData<PhoenixNotification[]>(qk.notifications, (prev) => prev?.map((n) => ({ ...n, read: true }))),
+      qc.setQueryData<PhoenixNotification[]>(qk.notifications, (prev) =>
+        prev?.map((n) => ({ ...n, read: true })),
+      ),
   });
 
   return (
@@ -66,7 +68,11 @@ export function NotificationBell() {
             ) : q.isError ? (
               <ErrorState error={q.error} onRetry={() => void q.refetch()} />
             ) : !q.data?.length ? (
-              <EmptyState glyph="○" title="You're all caught up." description="Critical incidents and approvals will appear here." />
+              <EmptyState
+                glyph="○"
+                title="You're all caught up."
+                description="Critical incidents and approvals will appear here."
+              />
             ) : (
               <ul>
                 {q.data.slice(0, 30).map((n) => (
@@ -81,12 +87,19 @@ export function NotificationBell() {
                     >
                       <span
                         aria-hidden
-                        className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read ? 'bg-line-strong' : toneDotClass(n.severity ? SEVERITY_TONE[n.severity] : 'signal'))}
+                        className={cn(
+                          'mt-1.5 size-2 shrink-0 rounded-full',
+                          n.read
+                            ? 'bg-line-strong'
+                            : toneDotClass(n.severity ? SEVERITY_TONE[n.severity] : 'signal'),
+                        )}
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm text-text">{n.title}</span>
                         <span className="line-clamp-2 block text-xs text-muted">{n.body}</span>
-                        <span className="font-mono text-2xs text-muted">{formatRelative(n.createdAt)}</span>
+                        <span className="font-mono text-2xs text-muted">
+                          {formatRelative(n.createdAt)}
+                        </span>
                       </span>
                       {!n.read ? <span className="sr-only">unread</span> : null}
                     </Link>

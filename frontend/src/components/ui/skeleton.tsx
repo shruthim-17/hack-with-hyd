@@ -25,7 +25,11 @@ export function SkeletonRows({ rows = 5, className }: { rows?: number; className
 
 export function SkeletonGrid({ count = 4, className }: { count?: number; className?: string }) {
   return (
-    <div className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-4', className)} role="status" aria-label="Loading">
+    <div
+      className={cn('grid gap-3 sm:grid-cols-2 xl:grid-cols-4', className)}
+      role="status"
+      aria-label="Loading"
+    >
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-28 w-full rounded-md" />
       ))}

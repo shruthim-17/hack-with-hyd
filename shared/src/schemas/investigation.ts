@@ -101,6 +101,8 @@ export const aiStatusSchema = z.object({
   vectorSearch: z.boolean(),
   memoryBackend: z.enum(MEMORY_BACKENDS),
   hindsightReachable: z.boolean(),
+  /** Global Memory ON/OFF used for automatic investigations (PUT /ai/memory-mode). */
+  memoryMode: z.enum(MEMORY_MODES).optional(),
 });
 export type AIStatus = z.infer<typeof aiStatusSchema>;
 

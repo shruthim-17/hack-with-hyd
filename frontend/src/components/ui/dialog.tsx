@@ -33,7 +33,9 @@ export function Dialog({
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
-              <D.Title className="font-display text-lg font-semibold tracking-[-0.02em] text-text">{title}</D.Title>
+              <D.Title className="font-display text-lg font-semibold tracking-[-0.02em] text-text">
+                {title}
+              </D.Title>
               {description ? (
                 <D.Description className="mt-1 text-sm text-muted">{description}</D.Description>
               ) : (
@@ -48,7 +50,9 @@ export function Dialog({
             </D.Close>
           </div>
           <div className="px-5 py-4">{children}</div>
-          {footer ? <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div> : null}
+          {footer ? (
+            <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>
+          ) : null}
         </D.Content>
       </D.Portal>
     </D.Root>

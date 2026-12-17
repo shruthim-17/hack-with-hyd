@@ -1,6 +1,16 @@
 import { Link, useNavigate } from 'react-router';
 import { DropdownMenu } from 'radix-ui';
-import { Brain, CircleDashed, Command, Flame, LogOut, Moon, MonitorPlay, Sun, User as UserIcon } from 'lucide-react';
+import {
+  Brain,
+  CircleDashed,
+  Command,
+  Flame,
+  LogOut,
+  Moon,
+  MonitorPlay,
+  Sun,
+  User as UserIcon,
+} from 'lucide-react';
 import { useAuth } from '@/app/authContext';
 import { useSocket } from '@/app/socketContext';
 import { useAiStatus, useLiveMetrics, useOverview } from '@/lib/api/hooks';
@@ -45,14 +55,22 @@ function AiModeBadges() {
     <>
       <Chip
         tone={fallback ? 'muted' : 'signal'}
-        title={fallback ? 'Deterministic engine (no LLM)' : `${q.data.provider} · ${q.data.model ?? 'default model'}`}
+        title={
+          fallback
+            ? 'Deterministic engine (no LLM)'
+            : `${q.data.provider} · ${q.data.model ?? 'default model'}`
+        }
       >
         {fallback ? 'AI FALLBACK' : q.data.provider.toUpperCase()}
       </Chip>
       <Chip
         tone={q.data.memoryBackend === 'hindsight' ? 'signal' : 'muted'}
         icon={q.data.memoryBackend === 'hindsight' ? Brain : CircleDashed}
-        title={q.data.memoryBackend === 'hindsight' ? 'Hindsight memory connected' : 'Hindsight unreachable: local fallback'}
+        title={
+          q.data.memoryBackend === 'hindsight'
+            ? 'Hindsight memory connected'
+            : 'Hindsight unreachable: local fallback'
+        }
         className="hidden lg:inline-flex"
       >
         {q.data.memoryBackend === 'hindsight' ? 'Hindsight' : 'Local fallback'}
@@ -67,7 +85,12 @@ function Heartbeat({ hot }: { hot: boolean }) {
   return (
     <div className="hidden min-w-0 flex-1 items-center px-4 sm:flex" aria-hidden>
       <div className="h-7 w-full max-w-[420px]">
-        <Sparkline values={values} color={hot ? 'var(--ember)' : 'var(--signal)'} width={420} height={28} />
+        <Sparkline
+          values={values}
+          color={hot ? 'var(--ember)' : 'var(--signal)'}
+          width={420}
+          height={28}
+        />
       </div>
     </div>
   );
@@ -95,11 +118,17 @@ function UserMenu() {
         {initials}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} className="z-50 min-w-56 rounded-md border border-line bg-surface p-1 shadow-md">
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={8}
+          className="z-50 min-w-56 rounded-md border border-line bg-surface p-1 shadow-md"
+        >
           <div className="px-2 py-1.5">
             <p className="text-sm text-text">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
-            <p className="mt-1 font-mono text-2xs uppercase tracking-[0.08em] text-muted">{user.role}</p>
+            <p className="mt-1 font-mono text-2xs uppercase tracking-[0.08em] text-muted">
+              {user.role}
+            </p>
           </div>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Item className={item} onSelect={() => navigate('/settings')}>
@@ -109,7 +138,11 @@ function UserMenu() {
             <MonitorPlay className="size-4 text-muted" aria-hidden /> Stage mode
           </DropdownMenu.Item>
           <DropdownMenu.Item className={item} onSelect={toggleTheme}>
-            {theme === 'dark' ? <Sun className="size-4 text-muted" aria-hidden /> : <Moon className="size-4 text-muted" aria-hidden />}
+            {theme === 'dark' ? (
+              <Sun className="size-4 text-muted" aria-hidden />
+            ) : (
+              <Moon className="size-4 text-muted" aria-hidden />
+            )}
             {theme === 'dark' ? 'Light "paper" theme' : 'Dark theme'}
           </DropdownMenu.Item>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
@@ -164,7 +197,11 @@ export function PulseBar({ onOpenPalette }: { onOpenPalette: () => void }) {
           className="grid size-8 place-items-center rounded-sm text-muted hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
         >
-          {theme === 'dark' ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+          {theme === 'dark' ? (
+            <Sun className="size-4" aria-hidden />
+          ) : (
+            <Moon className="size-4" aria-hidden />
+          )}
         </button>
         <NotificationBell />
         <UserMenu />

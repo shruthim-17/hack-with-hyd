@@ -7,7 +7,13 @@ import { Label2xs } from '@/components/ui/panel';
 const KEYS: MetricKey[] = ['responseTime', 'errorRate', 'cpuUsage', 'memoryUsage'];
 
 /** Before → after metric cards (lower is better for all four). */
-export function BeforeAfter({ before, after }: { before: MetricSnapshot | null; after: MetricSnapshot | null }) {
+export function BeforeAfter({
+  before,
+  after,
+}: {
+  before: MetricSnapshot | null;
+  after: MetricSnapshot | null;
+}) {
   return (
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
       {KEYS.map((k) => {
@@ -18,13 +24,16 @@ export function BeforeAfter({ before, after }: { before: MetricSnapshot | null; 
           <div key={k} className="rounded-sm border border-line bg-bg p-3">
             <Label2xs>{METRIC_META[k].label}</Label2xs>
             <p className="mt-1 flex items-center gap-1.5 font-mono text-sm tabular-nums">
-              <span className="text-muted line-through decoration-line-strong">{formatMetric(k, b)}</span>
-              <ArrowRight className="size-3.5 text-muted" aria-label="to" />
-              <span className="font-medium text-text">
-                {formatMetric(k, a)}
+              <span className="text-muted line-through decoration-line-strong">
+                {formatMetric(k, b)}
               </span>
+              <ArrowRight className="size-3.5 text-muted" aria-label="to" />
+              <span className="font-medium text-text">{formatMetric(k, a)}</span>
               {better !== null ? (
-                <span aria-hidden className={cn('ml-auto size-2 rounded-full', better ? 'bg-sage' : 'bg-crimson')} />
+                <span
+                  aria-hidden
+                  className={cn('ml-auto size-2 rounded-full', better ? 'bg-sage' : 'bg-crimson')}
+                />
               ) : null}
             </p>
           </div>
@@ -58,11 +67,17 @@ export function VerificationMeter({ samples }: { samples: readonly VerificationP
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-xs bg-surface-2" aria-hidden>
-        <div className="h-full bg-gold transition-[width] duration-200 ease-out" style={{ width: `${pct}%` }} />
+        <div
+          className="h-full bg-gold transition-[width] duration-200 ease-out"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <div className="flex gap-1" aria-hidden>
         {samples.map((s) => (
-          <span key={s.sample} className={cn('h-2 flex-1 rounded-xs', s.healthy ? 'bg-sage' : 'bg-crimson')} />
+          <span
+            key={s.sample}
+            className={cn('h-2 flex-1 rounded-xs', s.healthy ? 'bg-sage' : 'bg-crimson')}
+          />
         ))}
       </div>
     </div>

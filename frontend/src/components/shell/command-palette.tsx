@@ -18,7 +18,13 @@ const itemCls =
   'flex h-9 cursor-default items-center gap-2.5 rounded-sm px-2 text-sm text-text data-[selected=true]:bg-surface-2 [&_svg]:size-4 [&_svg]:text-muted';
 
 /** ⌘K / Ctrl+K: jump anywhere, search incidents, trigger simulations, approve actions. */
-export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function CommandPalette({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const canSimulate = useCan('simulation:run');
@@ -51,7 +57,9 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         className="h-12 w-full border-b border-line bg-transparent px-4 text-base text-text placeholder:text-muted focus:outline-none"
       />
       <Command.List className="max-h-[56vh] overflow-y-auto py-1">
-        <Command.Empty className="px-4 py-8 text-center text-sm text-muted">No matches.</Command.Empty>
+        <Command.Empty className="px-4 py-8 text-center text-sm text-muted">
+          No matches.
+        </Command.Empty>
 
         {incidents.data?.items.length ? (
           <Command.Group heading="Incidents" className={groupCls}>
@@ -90,8 +98,15 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         ) : null}
 
         <Command.Group heading="Go to" className={groupCls}>
-          {NAV_ITEMS.filter((i) => !i.permission || (user && hasPermission(user.role, i.permission))).map((item) => (
-            <Command.Item key={item.to} value={`go ${item.label}`} onSelect={() => go(item.to)} className={itemCls}>
+          {NAV_ITEMS.filter(
+            (i) => !i.permission || (user && hasPermission(user.role, i.permission)),
+          ).map((item) => (
+            <Command.Item
+              key={item.to}
+              value={`go ${item.label}`}
+              onSelect={() => go(item.to)}
+              className={itemCls}
+            >
               <item.icon aria-hidden />
               {item.label}
             </Command.Item>

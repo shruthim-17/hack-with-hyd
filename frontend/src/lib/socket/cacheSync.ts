@@ -42,7 +42,10 @@ function appendLive(qc: QueryClient, key: string, metric: Metric): void {
 function patchIncidentEverywhere(qc: QueryClient, incident: Incident): void {
   qc.setQueriesData<Paginated<Incident>>({ queryKey: qk.incidentLists }, (page) =>
     page && Array.isArray(page.items)
-      ? { ...page, items: page.items.map((i) => (i.id === incident.id ? { ...i, ...incident } : i)) }
+      ? {
+          ...page,
+          items: page.items.map((i) => (i.id === incident.id ? { ...i, ...incident } : i)),
+        }
       : page,
   );
   qc.setQueryData<IncidentDetail>(qk.incident(incident.id), (prev) =>

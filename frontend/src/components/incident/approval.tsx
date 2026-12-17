@@ -32,7 +32,8 @@ export function ApprovalDialog({
   const [touched, setTouched] = useState(false);
   const decide = useApprovalDecision();
   const reasonCheck = rejectSchema.safeParse({ reason });
-  const reasonError = touched && !reasonCheck.success ? 'Give a reason of at least 3 characters.' : null;
+  const reasonError =
+    touched && !reasonCheck.success ? 'Give a reason of at least 3 characters.' : null;
 
   const submit = () => {
     if (mode === 'reject') {
@@ -45,7 +46,11 @@ export function ApprovalDialog({
         : { id: approval.id, decision: 'reject', reason: reasonCheck.data!.reason },
       {
         onSuccess: () => {
-          toast.success(mode === 'approve' ? 'Approved. Recovery is starting.' : 'Rejected. The action will not run.');
+          toast.success(
+            mode === 'approve'
+              ? 'Approved. Recovery is starting.'
+              : 'Rejected. The action will not run.',
+          );
           onOpenChange(false);
         },
         onError: (e) => toast.error(toApiError(e).message),
@@ -57,7 +62,11 @@ export function ApprovalDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={mode === 'approve' ? `Approve ${humanize(approval.actionId).toLowerCase()}?` : `Reject ${humanize(approval.actionId).toLowerCase()}?`}
+      title={
+        mode === 'approve'
+          ? `Approve ${humanize(approval.actionId).toLowerCase()}?`
+          : `Reject ${humanize(approval.actionId).toLowerCase()}?`
+      }
       description={`${approval.incidentNumber} · requested by ${approval.requestedBy}`}
       footer={
         <>
@@ -74,7 +83,12 @@ export function ApprovalDialog({
               </Button>
             </>
           ) : (
-            <Button variant="dangerSolid" onClick={submit} loading={decide.isPending} disabled={!reasonCheck.success}>
+            <Button
+              variant="dangerSolid"
+              onClick={submit}
+              loading={decide.isPending}
+              disabled={!reasonCheck.success}
+            >
               <X aria-hidden /> Reject action
             </Button>
           )}
@@ -85,10 +99,22 @@ export function ApprovalDialog({
       <div className="mt-4">
         {mode === 'approve' ? (
           <Field label="Note (optional)">
-            {(p) => <Textarea {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="Anything the team should know" />}
+            {(p) => (
+              <Textarea
+                {...p}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={1000}
+                placeholder="Anything the team should know"
+              />
+            )}
           </Field>
         ) : (
-          <Field label="Reason for rejecting (required)" error={reasonError} hint="Stored in the audit log and in memory as a rejected fix.">
+          <Field
+            label="Reason for rejecting (required)"
+            error={reasonError}
+            hint="Stored in the audit log and in memory as a rejected fix."
+          >
             {(p) => (
               <Textarea
                 {...p}
@@ -111,29 +137,45 @@ function ApprovalSummary({ approval }: { approval: Approval }) {
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <dt><Label2xs>Why</Label2xs></dt>
+        <dt>
+          <Label2xs>Why</Label2xs>
+        </dt>
         <dd className="mt-0.5 text-text">{approval.reason}</dd>
       </div>
       <div>
-        <dt><Label2xs>Expected result</Label2xs></dt>
+        <dt>
+          <Label2xs>Expected result</Label2xs>
+        </dt>
         <dd className="mt-0.5 text-text">{approval.expectedResult}</dd>
       </div>
       <div>
-        <dt><Label2xs>Blast radius</Label2xs></dt>
+        <dt>
+          <Label2xs>Blast radius</Label2xs>
+        </dt>
         <dd className="mt-0.5 text-text">{approval.blastRadius}</dd>
       </div>
       {approval.memoryNote ? (
         <div className="sm:col-span-2 rounded-sm border border-line bg-bg p-2.5">
-          <dt className="flex items-center gap-1.5"><Brain className="size-3.5 text-signal" aria-hidden /><Label2xs>What memory says</Label2xs></dt>
+          <dt className="flex items-center gap-1.5">
+            <Brain className="size-3.5 text-signal" aria-hidden />
+            <Label2xs>What memory says</Label2xs>
+          </dt>
           <dd className="mt-1 text-text">{approval.memoryNote}</dd>
         </div>
       ) : null}
       {approval.evidenceRefs.length ? (
         <div className="sm:col-span-2">
-          <dt><Label2xs>Evidence</Label2xs></dt>
+          <dt>
+            <Label2xs>Evidence</Label2xs>
+          </dt>
           <dd className="mt-1 flex flex-wrap gap-1">
             {approval.evidenceRefs.map((r) => (
-              <span key={r} className="rounded-xs border border-line px-1.5 py-0.5 font-mono text-2xs text-muted">{r}</span>
+              <span
+                key={r}
+                className="rounded-xs border border-line px-1.5 py-0.5 font-mono text-2xs text-muted"
+              >
+                {r}
+              </span>
             ))}
           </dd>
         </div>
@@ -150,7 +192,11 @@ export function ApprovalCard({ approval, large = false }: { approval: Approval; 
     <div id="approval" className="rounded-md border border-amber bg-amber-soft/40 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <ShieldAlert className="size-5 text-amber" aria-hidden />
-        <p className={large ? 'font-display text-xl font-semibold text-text' : 'text-md font-medium text-text'}>
+        <p
+          className={
+            large ? 'font-display text-xl font-semibold text-text' : 'text-md font-medium text-text'
+          }
+        >
           Approval needed: {humanize(approval.actionId)}
         </p>
         <RiskChip risk={approval.riskLevel} />
@@ -161,7 +207,8 @@ export function ApprovalCard({ approval, large = false }: { approval: Approval; 
       <p className="mt-2 text-sm text-text">{approval.reason}</p>
       {approval.memoryNote ? (
         <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
-          <Brain className="mt-0.5 size-3.5 shrink-0 text-signal" aria-hidden /> {approval.memoryNote}
+          <Brain className="mt-0.5 size-3.5 shrink-0 text-signal" aria-hidden />{' '}
+          {approval.memoryNote}
         </p>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -181,7 +228,12 @@ export function ApprovalCard({ approval, large = false }: { approval: Approval; 
         )}
       </div>
       {open ? (
-        <ApprovalDialog approval={approval} open onOpenChange={(o) => !o && setOpen(null)} initialMode={open} />
+        <ApprovalDialog
+          approval={approval}
+          open
+          onOpenChange={(o) => !o && setOpen(null)}
+          initialMode={open}
+        />
       ) : null}
     </div>
   );

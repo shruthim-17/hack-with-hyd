@@ -1,5 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { Link } from 'react-router';
 import type { LearningCurve } from '@phoenix/shared';
 import { axisProps, categorical, chartChrome, gridProps, marks } from '@/design/chartTheme';
@@ -57,7 +68,13 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
   const last = curve.points[curve.points.length - 1];
 
   if (!curve.points.length) {
-    return <EmptyState glyph="↗" title="No repeat occurrences yet." description="When this failure happens again, Phoenix plots confidence and MTTR per occurrence here." />;
+    return (
+      <EmptyState
+        glyph="↗"
+        title="No repeat occurrences yet."
+        description="When this failure happens again, Phoenix plots confidence and MTTR per occurrence here."
+      />
+    );
   }
 
   const summary = `Learning curve for ${curve.applicationName} ${humanize(curve.category)}: ${curve.points.length} occurrences. Confidence ${formatRatio(first?.confidence)} → ${formatRatio(last?.confidence)}, MTTR ${formatDuration(first?.mttrMs)} → ${formatDuration(last?.mttrMs)}.`;
@@ -65,8 +82,9 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Fingerprint <span className="font-mono text-text">{curve.fingerprint.slice(0, 16)}</span> · {curve.applicationName} ·{' '}
-        {humanize(curve.category)}. Phoenix learns through memory and feedback.
+        Fingerprint <span className="font-mono text-text">{curve.fingerprint.slice(0, 16)}</span> ·{' '}
+        {curve.applicationName} · {humanize(curve.category)}. Phoenix learns through memory and
+        feedback.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartFrame
@@ -76,28 +94,64 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
             <div className="flex flex-wrap items-center gap-3">
               <Legend items={[{ label: 'Confidence %', color: CONF }]} />
               <span className="flex items-center gap-1.5 text-xs text-muted">
-                <span aria-hidden className="size-2.5 rounded-full border-2" style={{ borderColor: CONF, background: CONF }} /> memory on
+                <span
+                  aria-hidden
+                  className="size-2.5 rounded-full border-2"
+                  style={{ borderColor: CONF, background: CONF }}
+                />{' '}
+                memory on
               </span>
               <span className="flex items-center gap-1.5 text-xs text-muted">
-                <span aria-hidden className="size-2.5 rounded-full border-2 bg-surface" style={{ borderColor: CONF }} /> memory off
+                <span
+                  aria-hidden
+                  className="size-2.5 rounded-full border-2 bg-surface"
+                  style={{ borderColor: CONF }}
+                />{' '}
+                memory off
               </span>
             </div>
           }
           table={{
             columns: ['Occurrence', 'Memory', 'Confidence', 'MTTR'],
-            rows: rows.map((r) => [r.occurrence, r.mode, r.confidence === null ? '—' : `${r.confidence}%`, r.mttrS === null ? '—' : formatDuration(r.mttrS * 1000)]),
+            rows: rows.map((r) => [
+              r.occurrence,
+              r.mode,
+              r.confidence === null ? '—' : `${r.confidence}%`,
+              r.mttrS === null ? '—' : formatDuration(r.mttrS * 1000),
+            ]),
           }}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }} onClick={(s) => typeof s?.activeTooltipIndex === 'number' && setSelected(s.activeTooltipIndex)}>
+            <LineChart
+              data={rows}
+              margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+              onClick={(s) =>
+                typeof s?.activeTooltipIndex === 'number' && setSelected(s.activeTooltipIndex)
+              }
+            >
               <CartesianGrid {...gridProps} />
               <XAxis dataKey="occurrence" {...axisProps} />
               <YAxis domain={[0, 100]} width={40} {...axisProps} />
               <Tooltip
                 cursor={{ stroke: chartChrome.cursor }}
-                content={(p) => <ChartTooltip active={p.active} payload={p.payload} label={p.label} formatValue={(v) => `${v}%`} />}
+                content={(p) => (
+                  <ChartTooltip
+                    active={p.active}
+                    payload={p.payload}
+                    label={p.label}
+                    formatValue={(v) => `${v}%`}
+                  />
+                )}
               />
-              <Line dataKey="confidence" name="Confidence" stroke={CONF} strokeWidth={marks.lineWidth} dot={<ModeDot />} isAnimationActive={false} connectNulls />
+              <Line
+                dataKey="confidence"
+                name="Confidence"
+                stroke={CONF}
+                strokeWidth={marks.lineWidth}
+                dot={<ModeDot />}
+                isAnimationActive={false}
+                connectNulls
+              />
             </LineChart>
           </ResponsiveContainer>
         </ChartFrame>
@@ -105,20 +159,51 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
           height={170}
           summary={`MTTR per occurrence: ${rows.map((r) => (r.mttrS === null ? 'n/a' : formatDuration(r.mttrS * 1000))).join(', ')}.`}
           legend={<Legend items={[{ label: 'MTTR (seconds)', color: MTTR }]} />}
-          table={{ columns: ['Occurrence', 'MTTR'], rows: rows.map((r) => [r.occurrence, r.mttrS === null ? '—' : formatDuration(r.mttrS * 1000)]) }}
+          table={{
+            columns: ['Occurrence', 'MTTR'],
+            rows: rows.map((r) => [
+              r.occurrence,
+              r.mttrS === null ? '—' : formatDuration(r.mttrS * 1000),
+            ]),
+          }}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }} barGap={marks.barGap} onClick={(s) => typeof s?.activeTooltipIndex === 'number' && setSelected(s.activeTooltipIndex)}>
+            <BarChart
+              data={rows}
+              margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+              barGap={marks.barGap}
+              onClick={(s) =>
+                typeof s?.activeTooltipIndex === 'number' && setSelected(s.activeTooltipIndex)
+              }
+            >
               <CartesianGrid {...gridProps} />
               <XAxis dataKey="occurrence" {...axisProps} />
               <YAxis width={40} {...axisProps} />
               <Tooltip
                 cursor={{ fill: 'var(--surface-2)' }}
-                content={(p) => <ChartTooltip active={p.active} payload={p.payload} label={p.label} formatValue={(v) => formatDuration(v * 1000)} />}
+                content={(p) => (
+                  <ChartTooltip
+                    active={p.active}
+                    payload={p.payload}
+                    label={p.label}
+                    formatValue={(v) => formatDuration(v * 1000)}
+                  />
+                )}
               />
-              <Bar dataKey="mttrS" name="MTTR" radius={[...marks.barRadius]} maxBarSize={marks.maxBarSize} isAnimationActive={false}>
+              <Bar
+                dataKey="mttrS"
+                name="MTTR"
+                radius={[...marks.barRadius]}
+                maxBarSize={marks.maxBarSize}
+                isAnimationActive={false}
+              >
                 {rows.map((r, i) => (
-                  <Cell key={r.n} fill={MTTR} fillOpacity={r.mode === 'ON' ? 1 : 0.45} stroke={i === selected ? 'var(--text)' : undefined} />
+                  <Cell
+                    key={r.n}
+                    fill={MTTR}
+                    fillOpacity={r.mode === 'ON' ? 1 : 0.45}
+                    stroke={i === selected ? 'var(--text)' : undefined}
+                  />
                 ))}
               </Bar>
             </BarChart>
@@ -138,7 +223,9 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
               onClick={() => setSelected(i)}
               className={cn(
                 'rounded-xs border px-2 py-1 font-mono text-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                i === selected ? 'border-text bg-surface-2 text-text' : 'border-line text-muted hover:text-text',
+                i === selected
+                  ? 'border-text bg-surface-2 text-text'
+                  : 'border-line text-muted hover:text-text',
               )}
             >
               #{i + 1} {p.incidentNumber} · {p.memoryMode}
@@ -148,13 +235,25 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
         {point ? (
           <div role="tabpanel" className="mt-3 rounded-sm border border-line bg-bg p-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <Link to={`/incidents/${point.incidentId}`} className="font-mono text-signal hover:underline">
+              <Link
+                to={`/incidents/${point.incidentId}`}
+                className="font-mono text-signal hover:underline"
+              >
                 {point.incidentNumber}
               </Link>
-              <span className="font-mono text-xs text-muted">{formatDateTime(point.detectedAt)}</span>
-              <span className="text-muted">confidence <span className="font-mono text-text">{formatRatio(point.confidence)}</span></span>
-              <span className="text-muted">MTTR <span className="font-mono text-text">{formatDuration(point.mttrMs)}</span></span>
-              {point.outcome ? <span className="font-mono text-xs text-muted">{point.outcome}</span> : null}
+              <span className="font-mono text-xs text-muted">
+                {formatDateTime(point.detectedAt)}
+              </span>
+              <span className="text-muted">
+                confidence{' '}
+                <span className="font-mono text-text">{formatRatio(point.confidence)}</span>
+              </span>
+              <span className="text-muted">
+                MTTR <span className="font-mono text-text">{formatDuration(point.mttrMs)}</span>
+              </span>
+              {point.outcome ? (
+                <span className="font-mono text-xs text-muted">{point.outcome}</span>
+              ) : null}
             </div>
             {point.memoriesUsed.length ? (
               <ul className="mt-2 space-y-1.5">
@@ -168,7 +267,9 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
               </ul>
             ) : (
               <p className="mt-2 text-sm text-muted">
-                {point.memoryMode === 'OFF' ? 'Memory was off for this decision.' : 'No memories were recalled for this decision.'}
+                {point.memoryMode === 'OFF'
+                  ? 'Memory was off for this decision.'
+                  : 'No memories were recalled for this decision.'}
               </p>
             )}
           </div>
@@ -181,6 +282,13 @@ export function LearningCurveView({ curve }: { curve: LearningCurve }) {
 export function LearningCurvePanel({ incidentId }: { incidentId: string }) {
   const q = useLearningCurve(incidentId);
   if (q.isPending) return <Skeleton className="h-64 w-full" />;
-  if (q.isError) return <ErrorState error={q.error} title="Could not load the learning curve." onRetry={() => void q.refetch()} />;
+  if (q.isError)
+    return (
+      <ErrorState
+        error={q.error}
+        title="Could not load the learning curve."
+        onRetry={() => void q.refetch()}
+      />
+    );
   return <LearningCurveView curve={q.data} />;
 }

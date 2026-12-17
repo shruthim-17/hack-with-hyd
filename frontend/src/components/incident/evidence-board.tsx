@@ -14,7 +14,13 @@ export function EvidenceBoard({
   onCite?: (ref: string) => void;
 }) {
   if (!output.facts.length && !output.hypotheses.length) {
-    return <EmptyState glyph="∅" title="No evidence recorded." description="The investigation produced no cited facts or hypotheses." />;
+    return (
+      <EmptyState
+        glyph="∅"
+        title="No evidence recorded."
+        description="The investigation produced no cited facts or hypotheses."
+      />
+    );
   }
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -24,7 +30,10 @@ export function EvidenceBoard({
           {output.facts.map((f, i) => (
             <li key={i} className="rounded-sm border border-line-strong bg-bg p-3">
               <p className="flex gap-2 text-sm text-text">
-                <CircleCheck className="mt-0.5 size-4 shrink-0 text-sage" aria-label="Verified fact" />
+                <CircleCheck
+                  className="mt-0.5 size-4 shrink-0 text-sage"
+                  aria-label="Verified fact"
+                />
                 <span>{f.text}</span>
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5 pl-6">
@@ -56,7 +65,10 @@ export function EvidenceBoard({
                 <p className="text-sm text-text">{h.text}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <div className="h-1 flex-1 overflow-hidden rounded-xs bg-surface-2" aria-hidden>
-                    <div className="h-full bg-gold" style={{ width: `${Math.round(h.likelihood * 100)}%` }} />
+                    <div
+                      className="h-full bg-gold"
+                      style={{ width: `${Math.round(h.likelihood * 100)}%` }}
+                    />
                   </div>
                   <span className="font-mono text-2xs tabular-nums text-muted">
                     {formatRatio(h.likelihood)} likely
@@ -64,7 +76,9 @@ export function EvidenceBoard({
                 </div>
               </li>
             ))}
-          {!output.hypotheses.length ? <li className="text-sm text-muted">No open hypotheses.</li> : null}
+          {!output.hypotheses.length ? (
+            <li className="text-sm text-muted">No open hypotheses.</li>
+          ) : null}
         </ul>
       </div>
     </div>
