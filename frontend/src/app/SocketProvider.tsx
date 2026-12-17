@@ -11,7 +11,11 @@ import {
 } from '@phoenix/shared';
 import { apiClient } from '@/lib/api/client';
 import { tokenStore } from '@/lib/api/tokenStore';
-import { applySocketEvent, parseSocketPayload, type SocketSideEffects } from '@/lib/socket/cacheSync';
+import {
+  applySocketEvent,
+  parseSocketPayload,
+  type SocketSideEffects,
+} from '@/lib/socket/cacheSync';
 import { useAuth } from './authContext';
 import { SocketContext, type SocketContextValue, type SocketState } from './socketContext';
 
@@ -57,8 +61,7 @@ export function SocketProvider({ children, factory = defaultFactory }: SocketPro
     let counter = 0;
 
     const fx: SocketSideEffects = {
-      announce: (message, urgent = false) =>
-        setAnnouncement({ id: ++counter, message, urgent }),
+      announce: (message, urgent = false) => setAnnouncement({ id: ++counter, message, urgent }),
       toast: (kind, message) => {
         if (kind === 'error') toast.error(message);
         else if (kind === 'success') toast.success(message);
@@ -67,7 +70,10 @@ export function SocketProvider({ children, factory = defaultFactory }: SocketPro
       },
     };
 
-    setState('connecting');
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setState('connecting');
+    });
     socket.on('connect', () => {
       setState('live');
       if (everConnected) void qc.invalidateQueries();
@@ -98,6 +104,7 @@ export function SocketProvider({ children, factory = defaultFactory }: SocketPro
     socket.connect();
 
     return () => {
+      active = false;
       socket.removeAllListeners();
       socket.io.removeAllListeners();
       socket.disconnect();

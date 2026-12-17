@@ -11,14 +11,24 @@ import {
   OUTCOME_LABEL,
   type StructuredLabel,
 } from './content';
-import type { AppRef, MemoryMirrorRepo, MemoryStore, RecallHit, RecallQuery, RetainInput } from './types';
+import type {
+  AppRef,
+  MemoryMirrorRepo,
+  MemoryStore,
+  RecallHit,
+  RecallQuery,
+  RetainInput,
+} from './types';
 
 type Budget = 'low' | 'mid' | 'high';
 
 /** Structural subset of `HindsightClient` we use (tests inject an in-memory fake). */
 export interface HindsightClientPort {
   getVersion(options?: { signal?: AbortSignal }): Promise<unknown>;
-  createBank(bankId: string, options?: { name?: string; mission?: string; signal?: AbortSignal }): Promise<unknown>;
+  createBank(
+    bankId: string,
+    options?: { name?: string; mission?: string; signal?: AbortSignal },
+  ): Promise<unknown>;
   retain(
     bankId: string,
     content: string,
@@ -35,7 +45,13 @@ export interface HindsightClientPort {
   recall(
     bankId: string,
     query: string,
-    options?: { types?: string[]; maxTokens?: number; budget?: Budget; tags?: string[]; signal?: AbortSignal },
+    options?: {
+      types?: string[];
+      maxTokens?: number;
+      budget?: Budget;
+      tags?: string[];
+      signal?: AbortSignal;
+    },
   ): Promise<{
     results: Array<{
       id: string;
@@ -94,17 +110,26 @@ export class HindsightMemoryStore implements MemoryStore {
   ) {
     this.timeoutMs = opts.timeoutMs ?? DEFAULTS.memory.hindsightTimeoutMs;
     this.clock = opts.clock ?? systemClock;
-    this.breaker = opts.breaker ?? new CircuitBreaker({ failureThreshold: 3, cooldownMs: 30_000, clock: this.clock });
+    this.breaker =
+      opts.breaker ??
+      new CircuitBreaker({ failureThreshold: 3, cooldownMs: 30_000, clock: this.clock });
   }
 
-  static create(opts: { baseUrl: string; apiKey?: string } & HindsightStoreOptions): HindsightMemoryStore {
-    const client = new HindsightClient({ baseUrl: opts.baseUrl, apiKey: opts.apiKey, userAgent: 'phoenix-ai' });
+  static create(
+    opts: { baseUrl: string; apiKey?: string } & HindsightStoreOptions,
+  ): HindsightMemoryStore {
+    const client = new HindsightClient({
+      baseUrl: opts.baseUrl,
+      apiKey: opts.apiKey,
+      userAgent: 'phoenix-ai',
+    });
     return new HindsightMemoryStore(client as unknown as HindsightClientPort, opts);
   }
 
   /** Every call: breaker check → 8s timeout → breaker bookkeeping. Errors become HindsightUnavailableError. */
   private async call<T>(label: string, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
-    if (!this.breaker.canRequest()) throw new HindsightUnavailableError('Hindsight circuit breaker open');
+    if (!this.breaker.canRequest())
+      throw new HindsightUnavailableError('Hindsight circuit breaker open');
     try {
       const out = await withTimeout(this.timeoutMs, fn, `Hindsight ${label}`);
       this.breaker.recordSuccess();
@@ -112,7 +137,9 @@ export class HindsightMemoryStore implements MemoryStore {
     } catch (err) {
       this.breaker.recordFailure();
       const msg = err instanceof Error ? err.message : String(err);
-      throw new HindsightUnavailableError(`Hindsight ${label} failed: ${msg.replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]').slice(0, 200)}`);
+      throw new HindsightUnavailableError(
+        `Hindsight ${label} failed: ${msg.replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]').slice(0, 200)}`,
+      );
     }
   }
 
@@ -157,7 +184,9 @@ export class HindsightMemoryStore implements MemoryStore {
     );
     const results = res.results ?? [];
     // Facts lacking metadata but carrying a document_id are labelled from the Mongo mirror (structured).
-    const needDocs = results.filter((r) => !labelFromMetadata(r.metadata) && r.document_id).map((r) => r.document_id as string);
+    const needDocs = results
+      .filter((r) => !labelFromMetadata(r.metadata) && r.document_id)
+      .map((r) => r.document_id as string);
     const mirrorById = new Map<string, StructuredLabel>();
     if (needDocs.length && this.opts.mirror) {
       for (const rec of await this.opts.mirror.findByIncidentIds([...new Set(needDocs)])) {
@@ -176,7 +205,8 @@ export class HindsightMemoryStore implements MemoryStore {
     const seenIncidents = new Set<string>();
     for (const r of results) {
       let lbl: StructuredLabel = labelFromMetadata(r.metadata) ?? contextLabel();
-      if (lbl.label === 'CONTEXT' && r.document_id && mirrorById.has(r.document_id)) lbl = mirrorById.get(r.document_id) as StructuredLabel;
+      if (lbl.label === 'CONTEXT' && r.document_id && mirrorById.has(r.document_id))
+        lbl = mirrorById.get(r.document_id) as StructuredLabel;
       if (lbl.label === 'CONTEXT') {
         const t = labelFromTags(r.tags);
         if (t) lbl = { ...lbl, ...t, incidentId: lbl.incidentId ?? null };
@@ -230,15 +260,13 @@ export class HindsightMemoryStore implements MemoryStore {
   async isReachable(): Promise<boolean> {
     const ttl = this.opts.probeTtlMs ?? 15_000;
     if (this.probe && this.clock.now() - this.probe.at < ttl) return this.probe.ok;
-    let ok = false;
     try {
       await this.call('getVersion', (signal) => this.client.getVersion({ signal }));
-      ok = true;
+      this.probe = { at: this.clock.now(), ok: true };
+      return true;
     } catch {
-      ok = false;
+      this.probe = { at: this.clock.now(), ok: false };
+      return false;
     }
-    this.probe = { at: this.clock.now(), ok };
-    return ok;
   }
 }
-

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DOMAIN_EVENTS, failureDetectedSchema, type FailureDetected, type LogEvent, type MetricEvent } from '@phoenix/shared';
+import {
+  DOMAIN_EVENTS,
+  failureDetectedSchema,
+  type FailureDetected,
+  type LogEvent,
+  type MetricEvent,
+} from '@phoenix/shared';
 import {
   DetectionEngine,
   defaultDetectionRules,
@@ -95,7 +101,13 @@ describe('K of N', () => {
 
 describe('category inference and deploy correlation', () => {
   it('DB timeout logs + recent deploy → DATABASE with deployment evidence', async () => {
-    const t = setup({ deploy: { version: 'v2.3.1', previousVersion: 'v2.3.0', deployedAt: new Date(T0 - 60_000).toISOString() } });
+    const t = setup({
+      deploy: {
+        version: 'v2.3.1',
+        previousVersion: 'v2.3.0',
+        deployedAt: new Date(T0 - 60_000).toISOString(),
+      },
+    });
     await t.engine.ingestLogs(dbLogs(T0 + 1000, 2));
     await t.engine.evaluateMetric(bad(T0 + 5000));
     const out = await t.engine.evaluateMetric(bad(T0 + 10_000));
@@ -103,13 +115,21 @@ describe('category inference and deploy correlation', () => {
     if (out.kind !== 'new') return;
     expect(out.failure.category).toBe('DATABASE');
     expect(out.failure.severity).toBe('P0');
-    expect(out.failure.evidenceRefs.some((r) => r.startsWith('deployment:v2.3.1 (from v2.3.0)'))).toBe(true);
+    expect(
+      out.failure.evidenceRefs.some((r) => r.startsWith('deployment:v2.3.1 (from v2.3.0)')),
+    ).toBe(true);
     expect(out.failure.signature).toBe('econntimeout pg-primary.internal:<n> after <n>ms');
     expect(out.failure.title).toBe('ShopNest: database timeouts after deploy v2.3.1');
   });
 
   it('errors right after a deploy with no DB signature → DEPLOYMENT', async () => {
-    const t = setup({ deploy: { version: 'v2.3.1', previousVersion: 'v2.3.0', deployedAt: new Date(T0 - 30_000).toISOString() } });
+    const t = setup({
+      deploy: {
+        version: 'v2.3.1',
+        previousVersion: 'v2.3.0',
+        deployedAt: new Date(T0 - 30_000).toISOString(),
+      },
+    });
     const err = (at: number) => sample(at, { errorRate: 40, status: 'degraded' });
     await t.engine.evaluateMetric(err(T0));
     const out = await t.engine.evaluateMetric(err(T0 + 5000));
@@ -117,11 +137,21 @@ describe('category inference and deploy correlation', () => {
   });
 
   it('old deploys outside the window are not correlated', async () => {
-    const t = setup({ deploy: { version: 'v2.3.0', previousVersion: 'v2.2.4', deployedAt: new Date(T0 - 2 * 86_400_000).toISOString() } });
+    const t = setup({
+      deploy: {
+        version: 'v2.3.0',
+        previousVersion: 'v2.2.4',
+        deployedAt: new Date(T0 - 2 * 86_400_000).toISOString(),
+      },
+    });
     await t.engine.evaluateMetric(sample(T0, { responseTime: 3500, status: 'degraded' }));
-    const out = await t.engine.evaluateMetric(sample(T0 + 5000, { responseTime: 3600, status: 'degraded' }));
+    const out = await t.engine.evaluateMetric(
+      sample(T0 + 5000, { responseTime: 3600, status: 'degraded' }),
+    );
     expect(out.kind === 'new' && out.failure.category).toBe('LATENCY');
-    expect(out.kind === 'new' && out.failure.evidenceRefs.some((r) => r.startsWith('deployment:'))).toBe(false);
+    expect(
+      out.kind === 'new' && out.failure.evidenceRefs.some((r) => r.startsWith('deployment:')),
+    ).toBe(false);
   });
 });
 
@@ -173,11 +203,14 @@ describe('log rules and anomalies', () => {
     const t = setup();
     let at = T0;
     for (let i = 0; i < 12; i += 1) {
-      const out = await t.engine.evaluateMetric(sample((at += 5000), { responseTime: 100 + (i % 3) * 10 }));
+      const out = await t.engine.evaluateMetric(
+        sample((at += 5000), { responseTime: 100 + (i % 3) * 10 }),
+      );
       expect(out.kind).toBe('none');
     }
     await t.engine.evaluateMetric(sample((at += 5000), { responseTime: 1500 }));
-    const out = await t.engine.evaluateMetric(sample((at += 5000), { responseTime: 1600 }));
+    at += 5000;
+    const out = await t.engine.evaluateMetric(sample(at, { responseTime: 1600 }));
     expect(out.kind).toBe('new');
     if (out.kind === 'new') {
       expect(out.failure.ruleIds).toEqual(['anomaly_responseTime']);

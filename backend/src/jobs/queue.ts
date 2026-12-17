@@ -3,7 +3,7 @@
  * findOneAndUpdate lease; a crashed worker's lease expires and the job is reclaimed.
  * Idempotency keys make enqueue safe to repeat (duplicate events never create duplicate jobs).
  */
-import { Types } from 'mongoose';
+import { type Types } from 'mongoose';
 import { JobModel, type JobAttrs } from '../models/system';
 
 export interface EnqueueOptions {
@@ -76,7 +76,11 @@ export async function claimNext(
       $or: [{ status: 'queued' }, { status: 'running', lockedUntil: { $lt: now } }],
     },
     {
-      $set: { status: 'running', lockedBy: workerId, lockedUntil: new Date(now.getTime() + leaseMs) },
+      $set: {
+        status: 'running',
+        lockedBy: workerId,
+        lockedUntil: new Date(now.getTime() + leaseMs),
+      },
       $inc: { attempts: 1 },
     },
     { sort: { runAt: 1, _id: 1 }, returnDocument: 'after' },
@@ -85,7 +89,11 @@ export async function claimNext(
 }
 
 /** Extends a running job's lease (long handlers). */
-export async function heartbeat(jobId: string, workerId: string, leaseMs: number): Promise<boolean> {
+export async function heartbeat(
+  jobId: string,
+  workerId: string,
+  leaseMs: number,
+): Promise<boolean> {
   const res = await JobModel.updateOne(
     { _id: jobId, status: 'running', lockedBy: workerId },
     { $set: { lockedUntil: new Date(Date.now() + leaseMs) } },
@@ -93,11 +101,22 @@ export async function heartbeat(jobId: string, workerId: string, leaseMs: number
   return res.modifiedCount === 1;
 }
 
-export async function complete(jobId: string, workerId: string, result: unknown = null): Promise<void> {
+export async function complete(
+  jobId: string,
+  workerId: string,
+  result: unknown = null,
+): Promise<void> {
   await JobModel.updateOne(
     { _id: jobId, lockedBy: workerId },
     {
-      $set: { status: 'succeeded', result, lockedBy: null, lockedUntil: null, finishedAt: new Date(), lastError: null },
+      $set: {
+        status: 'succeeded',
+        result,
+        lockedBy: null,
+        lockedUntil: null,
+        finishedAt: new Date(),
+        lastError: null,
+      },
     },
   );
 }
@@ -109,7 +128,11 @@ export function backoffMs(attempt: number): number {
 }
 
 /** Records a failure; requeues with backoff or marks the job `dead` after maxAttempts. */
-export async function fail(job: QueuedJob, workerId: string, error: string): Promise<'retry' | 'dead'> {
+export async function fail(
+  job: QueuedJob,
+  workerId: string,
+  error: string,
+): Promise<'retry' | 'dead'> {
   const dead = job.attempts >= job.maxAttempts;
   await JobModel.updateOne(
     { _id: job.id, lockedBy: workerId },
@@ -128,6 +151,8 @@ export async function fail(job: QueuedJob, workerId: string, error: string): Pro
 }
 
 export async function queueStats(): Promise<Record<string, number>> {
-  const rows = await JobModel.aggregate<{ _id: string; n: number }>([{ $group: { _id: '$status', n: { $sum: 1 } } }]);
+  const rows = await JobModel.aggregate<{ _id: string; n: number }>([
+    { $group: { _id: '$status', n: { $sum: 1 } } },
+  ]);
   return Object.fromEntries(rows.map((r) => [r._id, r.n]));
 }

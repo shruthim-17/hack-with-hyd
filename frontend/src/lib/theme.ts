@@ -10,7 +10,7 @@ function read(): Theme {
 
 /** Apply the persisted theme before first paint (called from main.tsx). */
 export function initTheme(): void {
-  let stored: string | null = null;
+  let stored: string | null;
   try {
     stored = localStorage.getItem(KEY);
   } catch {

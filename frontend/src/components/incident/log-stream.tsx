@@ -35,9 +35,16 @@ export function LogStream({
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
-  const cited = useMemo(() => new Set(citedRefs.filter((r) => r.startsWith('log:')).map((r) => r.slice(4))), [citedRefs]);
-  const rows = useMemo(() => [...logs].sort((a, b) => a.timestamp.localeCompare(b.timestamp)), [logs]);
+  const cited = useMemo(
+    () => new Set(citedRefs.filter((r) => r.startsWith('log:')).map((r) => r.slice(4))),
+    [citedRefs],
+  );
+  const rows = useMemo(
+    () => [...logs].sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+    [logs],
+  );
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual's API is intentionally used.
   const virt = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
@@ -56,11 +63,21 @@ export function LogStream({
   }, [focusRef, rows, virt]);
 
   if (!rows.length) {
-    return <EmptyState glyph="›_" title="No log lines in this window." description="Logs appear here as the monitored app reports them." />;
+    return (
+      <EmptyState
+        glyph="›_"
+        title="No log lines in this window."
+        description="Logs appear here as the monitored app reports them."
+      />
+    );
   }
 
   return (
-    <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div
+      className="relative"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div
         ref={parentRef}
         role="log"
@@ -85,7 +102,9 @@ export function LogStream({
                 )}
                 style={{ height: ROW, transform: `translateY(${vi.start}px)` }}
               >
-                <span className="w-[62px] shrink-0 text-muted tabular-nums">{formatTime(l.timestamp)}</span>
+                <span className="w-[62px] shrink-0 text-muted tabular-nums">
+                  {formatTime(l.timestamp)}
+                </span>
                 <span className={cn('w-10 shrink-0 uppercase', LEVEL_CLS[l.level])}>{l.level}</span>
                 <span className="w-28 shrink-0 truncate text-muted">{l.service}</span>
                 <span className="min-w-0 flex-1 truncate text-text" title={l.message}>

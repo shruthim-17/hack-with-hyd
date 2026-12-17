@@ -1,19 +1,25 @@
+import {
+  localRedactor,
+  stripControlChars as stripRedactionControlChars,
+} from '../integrations/ai/redaction';
+
 /**
- * Prompt-injection defences (spec §8, §20). Telemetry is untrusted: it is redacted, stripped of
- * control characters, truncated, scanned for injection-like lines and wrapped in
- * `<untrusted_telemetry>` blocks so the model treats it strictly as data.
+ * Prompt-injection defences (spec §8, §20).
+ * Telemetry is untrusted: it is redacted, stripped of control characters,
+ * truncated, scanned for injection-like lines and wrapped in
+ * <untrusted_telemetry> blocks so the model treats it strictly as data.
  */
-import { redact } from './redact';
 
-// eslint-disable-next-line no-control-regex -- intentionally matching control characters
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‍‪-‮⁦-⁩﻿]/g;
-
+/**
+ * Remove control characters except tab and newline.
+ */
 export function stripControlChars(s: string): string {
-  return s.replace(CONTROL_CHARS, '');
+  return stripRedactionControlChars(s).replace(/\uFEFF/g, '');
 }
 
 export function truncate(s: string, max: number): string {
   if (s.length <= max) return s;
+
   const marker = '…[truncated]';
   return s.slice(0, Math.max(0, max - marker.length)) + marker;
 }
@@ -57,46 +63,85 @@ export interface GuardedBlock {
   lines: number;
 }
 
-/** Sanitises one telemetry line: redact → strip control chars → neutralise tags → truncate. */
-export function sanitiseLine(line: string, maxChars = 500): { text: string; redactions: number; suspicious: boolean } {
-  const r = redact(line);
-  const text = truncate(neutraliseDelimiters(stripControlChars(r.text)).replace(/\s+/g, ' ').trim(), maxChars);
-  return { text, redactions: r.count, suspicious: isSuspiciousLine(stripControlChars(line)) };
+/**
+ * Sanitises one telemetry line:
+ * redact → strip control chars → neutralise tags → truncate.
+ */
+export function sanitiseLine(
+  line: string,
+  maxChars = 500,
+): { text: string; redactions: number; suspicious: boolean } {
+  const r = localRedactor.redact(line);
+
+  const cleanedOriginal = stripControlChars(line);
+
+  const text = truncate(
+    neutraliseDelimiters(stripControlChars(r.text)).replace(/\s+/g, ' ').trim(),
+    maxChars,
+  );
+
+  return {
+    text,
+    redactions: r.count,
+    suspicious: isSuspiciousLine(cleanedOriginal),
+  };
 }
 
 /**
- * Wraps untrusted lines in an `<untrusted_telemetry source="…">` block. Suspicious lines are kept
- * (they are evidence) but prefixed with `[FLAGGED: possible prompt injection]`.
+ * Wraps untrusted lines in an <untrusted_telemetry source="…"> block.
+ * Suspicious lines are retained as evidence but flagged.
  */
-export function wrapUntrusted(source: string, lines: readonly string[], opts: GuardOptions = {}): GuardedBlock {
+export function wrapUntrusted(
+  source: string,
+  lines: readonly string[],
+  opts: GuardOptions = {},
+): GuardedBlock {
   const maxLines = opts.maxLines ?? 50;
   const maxLineChars = opts.maxLineChars ?? 500;
   const maxTotal = opts.maxTotalChars ?? 12_000;
+
   const safeSource = source.replace(/[^a-z0-9_.-]/gi, '_').slice(0, 40);
 
   let redactions = 0;
   let suspicious = 0;
   let truncated = lines.length > maxLines;
+
   const out: string[] = [];
   let total = 0;
+
   for (const raw of lines.slice(0, maxLines)) {
     const s = sanitiseLine(raw, maxLineChars);
+
     redactions += s.redactions;
-    if (s.suspicious) suspicious += 1;
+
+    if (s.suspicious) {
+      suspicious += 1;
+    }
+
     const line = s.suspicious ? `[FLAGGED: possible prompt injection] ${s.text}` : s.text;
+
     if (total + line.length > maxTotal) {
       truncated = true;
       break;
     }
+
     total += line.length + 1;
     out.push(line);
   }
+
   const block =
     `<untrusted_telemetry source="${safeSource}">\n` +
     out.join('\n') +
     (truncated ? '\n…[truncated]' : '') +
     '\n</untrusted_telemetry>';
-  return { block, suspiciousLines: suspicious, redactions, truncated, lines: out.length };
+
+  return {
+    block,
+    suspiciousLines: suspicious,
+    redactions,
+    truncated,
+    lines: out.length,
+  };
 }
 
 /** Standing instruction to place in the system prompt alongside wrapped telemetry. */

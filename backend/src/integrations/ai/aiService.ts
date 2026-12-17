@@ -2,7 +2,11 @@ import { DEFAULTS, type AIStatus, type AISource, type MemoryBackend } from '@pho
 import { CircuitBreaker, sleepBackoff, withTimeout } from './circuitBreaker';
 import { DeterministicProvider } from './deterministicProvider';
 import { classifyProviderError } from './errors';
-import { OutputValidationError, extractJson, validateInvestigationOutput } from './outputValidation';
+import {
+  OutputValidationError,
+  extractJson,
+  validateInvestigationOutput,
+} from './outputValidation';
 import { buildInvestigationPrompt, buildRepairMessage } from './promptBuilder';
 import { localRedactor } from './redaction';
 import {
@@ -72,7 +76,7 @@ export class AIService {
         redactor: this.redactor,
       });
 
-    let fallbackReason: string | null = null;
+    let fallbackReason: string | null;
     if (!this.provider) {
       fallbackReason = 'AI provider not configured (AI_PROVIDER=fallback)';
     } else if (!this.breaker.canRequest()) {
@@ -114,7 +118,10 @@ export class AIService {
         };
       } catch (err) {
         fallbackReason = describeFailure(provider.name, err, repaired);
-        this.opts.logger?.warn({ provider: provider.name, reason: fallbackReason }, 'AI provider failed; using deterministic fallback');
+        this.opts.logger?.warn(
+          { provider: provider.name, reason: fallbackReason },
+          'AI provider failed; using deterministic fallback',
+        );
       }
     }
 
@@ -142,9 +149,14 @@ export class AIService {
   ): Promise<ChatResponse> {
     let attempt = 0;
     for (;;) {
-      if (!this.breaker.canRequest()) throw new AIProviderError('circuit_open', `${provider.name} circuit open`);
+      if (!this.breaker.canRequest())
+        throw new AIProviderError('circuit_open', `${provider.name} circuit open`);
       try {
-        const res = await withTimeout(this.timeoutMs, (signal) => provider.complete(req, signal), `${provider.name} request`);
+        const res = await withTimeout(
+          this.timeoutMs,
+          (signal) => provider.complete(req, signal),
+          `${provider.name} request`,
+        );
         this.breaker.recordSuccess();
         return res;
       } catch (err) {
@@ -169,7 +181,12 @@ export class AIService {
     }
   }
 
-  status(memory: { backend: MemoryBackend; hindsightReachable: boolean; embeddingProvider: string; vectorSearch: boolean }): AIStatus {
+  status(memory: {
+    backend: MemoryBackend;
+    hindsightReachable: boolean;
+    embeddingProvider: string;
+    vectorSearch: boolean;
+  }): AIStatus {
     const live = Boolean(this.provider) && this.breaker.state !== 'OPEN';
     return {
       provider: this.providerName,
