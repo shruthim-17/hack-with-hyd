@@ -70,6 +70,8 @@ jobs:
           --health-retries 12
     env:
       AI_PROVIDER: fallback
+      DEMO_MODE: 'true'
+      COOLDOWN_SECONDS: '5'
       MONGODB_URI: mongodb://127.0.0.1:27017/phoenix_ci
     steps:
       - uses: actions/checkout@v4
@@ -78,9 +80,29 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Build shared contracts
+        run: npm run build:shared
+      - name: Generate test secrets (.env, never printed)
+        run: node scripts/gen-local-env.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Seed database
+        run: npm run seed
+      - name: Start backend, demo app and frontend
+        run: |
+          nohup npm run dev -w @phoenix/demo-app > demo-app.log 2>&1 &
+          nohup npm run dev -w @phoenix/backend > backend.log 2>&1 &
+          nohup npm run dev -w @phoenix/frontend > frontend.log 2>&1 &
+      - name: Wait for ports 4100, 4000, 5173
+        run: |
+          for url in http://localhost:4100/health http://localhost:4000/api/health http://localhost:5173; do
+            for i in $(seq 1 60); do curl -sf -o /dev/null "$url" && break; sleep 2; done
+            curl -sf -o /dev/null "$url" || { echo "not ready: $url"; tail -50 backend.log demo-app.log frontend.log; exit 1; }
+          done
       - name: End-to-end demo path
         run: npm run test:e2e
+      - name: Server logs
+        if: failure()
+        run: tail -100 backend.log demo-app.log frontend.log
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
